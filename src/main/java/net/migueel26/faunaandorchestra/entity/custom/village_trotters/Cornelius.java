@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
@@ -38,7 +39,6 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
     // TALKABLE
     public static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/cornelius_icon.png");
     public static final String RESOURCE = "dialogue.faunaandorchestra.cornelius";
-    public String currentDialogue;
 
     // MUSIC
     protected List<Player> playersListening = new ArrayList<>();
@@ -114,33 +114,13 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
     }
 
     @Override
-    public void setConfidence(int confidence) {
-
-    }
-
-    @Override
-    public int getConfidence() {
-        return 0;
-    }
-
-    @Override
     public ResourceLocation getIcon() {
         return ICON;
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        return "";
-    }
-
-    @Override
-    public void setGoodMorning(boolean goodMorning) {
-
-    }
-
-    @Override
-    public boolean getGoodMorning() {
-        return false;
+    public Component chooseDialogue(ServerPlayer player) {
+        return Component.empty();
     }
 
     @Override

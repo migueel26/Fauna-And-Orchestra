@@ -1,5 +1,9 @@
 package net.migueel26.faunaandorchestra.entity.custom;
 
+import net.minecraft.network.chat.MutableComponent;
+import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.ChatFormatting;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
@@ -50,14 +54,12 @@ public class WiseTree extends TamableAnimal implements GeoEntity, TalkableEntity
     protected static final int DEFAULT_DROP_ANIMATION_DURATION = 80;
     private static final RawAnimation IDLE = RawAnimation.begin().thenPlay("idle");
     public static final RawAnimation DROP = RawAnimation.begin().thenPlay("drop");
-    protected static final EntityDataAccessor<Integer> DIALOGUE_TIMER = SynchedEntityData.defineId(WiseTree.class, EntityDataSerializers.INT);
-    protected static final EntityDataAccessor<Boolean> GOOD_MORNING = SynchedEntityData.defineId(WiseTree.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDataAccessor<Integer> LIFE_STAGE = SynchedEntityData.defineId(WiseTree.class, EntityDataSerializers.INT);
     protected static final EntityDataAccessor<Integer> LIFE_TIME = SynchedEntityData.defineId(WiseTree.class, EntityDataSerializers.INT);
     protected static final EntityDataAccessor<Integer> TIME_WET = SynchedEntityData.defineId(WiseTree.class, EntityDataSerializers.INT);
     protected static final EntityDataAccessor<Boolean> FRUIT = SynchedEntityData.defineId(WiseTree.class, EntityDataSerializers.BOOLEAN);
     public static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/wise_tree_icon.png");
-    public String currentDialogue;
+    private final GreetedPlayers greetedPlayers = new GreetedPlayers();
     public static final String RESOURCE = "dialogue.faunaandorchestra.wise_tree";
     private final AnimationController<WiseTree> wiseTreeController = new AnimationController<>(this, "wise_tree_controller", 5, this::wiseTreeState)
             .triggerableAnim("drop", DROP);
@@ -68,8 +70,6 @@ public class WiseTree extends TamableAnimal implements GeoEntity, TalkableEntity
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DIALOGUE_TIMER, 0);
-        builder.define(GOOD_MORNING, true);
         builder.define(LIFE_STAGE,1);
         builder.define(LIFE_TIME, 0);
         builder.define(TIME_WET, 0);
@@ -91,11 +91,8 @@ public class WiseTree extends TamableAnimal implements GeoEntity, TalkableEntity
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (getLifeStage() == 3 && getDialogueTimer() == 0) {
-            if (level().isClientSide()) {
-                increaseDialogueTimer();
-            }
-            return InteractionResult.SUCCESS;
+        if (getLifeStage() == 3) {
+            return interactAndTalk(player);
         }
         return InteractionResult.FAIL;
     }
@@ -319,21 +316,13 @@ public class WiseTree extends TamableAnimal implements GeoEntity, TalkableEntity
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        // NOTE: % is the player's name
-        // # is laugh and it's animated
-        String dialogue = currentDialogue;
-        boolean goodMorning = entityData.get(GOOD_MORNING);
-        if (getDialogueTimer() <= 5) {
-            if (goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "0").getString();
-            } else {
-                int randomDialogue = random.nextInt(1, 21);
-                dialogue = Component.translatable(RESOURCE + randomDialogue).getString();
-            }
-            if (getOwner() == null || !getOwner().is(player)) dialogue = "§k" + dialogue;
-            currentDialogue = dialogue;
-        }
+    public Component chooseDialogue(ServerPlayer player) {
+        boolean goodMorning = greetedPlayers.greet(player);
+        MutableComponent dialogue = goodMorning
+                ? Component.translatable(RESOURCE + "0")
+                : Component.translatable(RESOURCE + random.nextInt(1, 21));
+        // Only its owner can understand it
+        if (getOwner() == null || !getOwner().is(player)) dialogue = dialogue.withStyle(ChatFormatting.OBFUSCATED);
         return dialogue;
     }
 
@@ -371,30 +360,6 @@ public class WiseTree extends TamableAnimal implements GeoEntity, TalkableEntity
         return new Pair<>(71, 94);
     }
 
-    @Override
-    public int getDialogueTimer() {
-        return entityData.get(DIALOGUE_TIMER);
-    }
-
-    @Override
-    public void increaseDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, getDialogueTimer() + 1);
-    }
-
-    @Override
-    public void resetDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, 0);
-    }
-
-    @Override
-    public void setGoodMorning(boolean goodMorning) {
-        entityData.set(GOOD_MORNING, goodMorning);
-    }
-
-    @Override
-    public boolean getGoodMorning() {
-        return entityData.get(GOOD_MORNING);
-    }
 
     @Nullable
     @Override

@@ -194,6 +194,16 @@ public class ModEventBusEvents {
                 StartPlayerInstrumentMusicS2CPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandler.handleStartPlayerInstrumentMusicS2COnNetwork(payload, context)
         );
+        registrar.playToClient(
+                StartDialogueS2CPayload.TYPE,
+                StartDialogueS2CPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandler.handleStartDialogueOnNetwork(payload, context)
+        );
+        registrar.playToClient(
+                EndDialogueS2CPayload.TYPE,
+                EndDialogueS2CPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandler.handleEndDialogueOnNetwork(payload, context)
+        );
     }
 
 

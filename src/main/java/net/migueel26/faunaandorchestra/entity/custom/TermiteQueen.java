@@ -1,5 +1,7 @@
 package net.migueel26.faunaandorchestra.entity.custom;
 
+import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
+import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
 import net.migueel26.faunaandorchestra.block.ModBlocks;
@@ -53,8 +55,6 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
     private final int SCHEDULED_DEATH = 20;
     private final int MAX_TERMITE_MOUNDS_DESTROYED = 3;
 
-    protected static final EntityDataAccessor<Integer> DIALOGUE_TIMER = SynchedEntityData.defineId(TermiteQueen.class, EntityDataSerializers.INT);
-    protected static final EntityDataAccessor<Boolean> GOOD_MORNING = SynchedEntityData.defineId(TermiteQueen.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDataAccessor<Integer> TERMITE_MOUNDS_DESTROYED = SynchedEntityData.defineId(TermiteQueen.class, EntityDataSerializers.INT);
     protected static final EntityDataAccessor<Boolean> HAS_FOUND_CHILDREN = SynchedEntityData.defineId(TermiteQueen.class, EntityDataSerializers.BOOLEAN);
     private static final RawAnimation WALK = RawAnimation.begin().thenPlay("walk");
@@ -62,7 +62,7 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
     private static final RawAnimation SUBMERGE = RawAnimation.begin().thenPlay("submerge");
     public static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/termite_queen_icon.png");
     public static final String RESOURCE = "dialogue.faunaandorchestra.termite_queen";
-    public String currentDialogue;
+    private final GreetedPlayers greetedPlayers = new GreetedPlayers();
     private int deathTimer;
 
     // BABY QUEST
@@ -81,8 +81,6 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DIALOGUE_TIMER, 0);
-        builder.define(GOOD_MORNING, true);
         builder.define(TERMITE_MOUNDS_DESTROYED, 0);
         builder.define(HAS_FOUND_CHILDREN, false);
         super.defineSynchedData(builder);
@@ -137,32 +135,28 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         this.lookControl.setLookAt(player.position());
-        if (getDialogueTimer() == 0) {
-            if (level().isClientSide()) {
-                increaseDialogueTimer();
-            } else {
-                if (!hasGivenReward() && hasFoundChildren()) {
-                    setHasGivenReward(true);
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
 
-                    Block.popResourceFromFace(level(), blockPosition(), Direction.UP, new ItemStack(ModItems.TERMITE.get(), 1));
+        ServerPlayer serverPlayer = (ServerPlayer) player;
+        if (DialogueManager.isTalking(serverPlayer, this)) return InteractionResult.FAIL;
 
-                    // whoooshhh
-                    ((ServerLevel) level()).sendParticles(
-                            new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.TERMITE_MOUND.get().defaultBlockState()),
-                            position().x, position().y, position().z,
-                            10, 0.2f, 0.2f, 0.2f, 0.2f
-                    );
-                    this.playSound(SoundEvents.ROOTED_DIRT_BREAK, 1.0F, 1.0F + (random.nextFloat() - 0.5f));
-                }
+        if (!hasGivenReward() && hasFoundChildren()) {
+            setHasGivenReward(true);
 
-                ModAdvancements.TERMITE_QUEST.get().trigger((ServerPlayer) player);
-            }
-            return InteractionResult.SUCCESS;
+            Block.popResourceFromFace(level(), blockPosition(), Direction.UP, new ItemStack(ModItems.TERMITE.get(), 1));
+
+            // whoooshhh
+            ((ServerLevel) level()).sendParticles(
+                    new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.TERMITE_MOUND.get().defaultBlockState()),
+                    position().x, position().y, position().z,
+                    10, 0.2f, 0.2f, 0.2f, 0.2f
+            );
+            this.playSound(SoundEvents.ROOTED_DIRT_BREAK, 1.0F, 1.0F + (random.nextFloat() - 0.5f));
         }
 
-
-
-        return InteractionResult.FAIL;
+        ModAdvancements.TERMITE_QUEST.get().trigger(serverPlayer);
+        talkTo(serverPlayer);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -249,8 +243,8 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
                 }
             }
 
-            // Reset dialogue timer
-            this.level().broadcastEntityEvent(this, (byte) 64);
+            // Hide the current dialogues so players can talk to her again
+            DialogueManager.endAll(this);
         }
     }
 
@@ -270,16 +264,6 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
             }
         }
         return activeBabies;
-    }
-
-    @Override
-    public void handleEntityEvent(byte id) {
-        if (id == 64) {
-            this.resetDialogueTimer();
-
-        } else {
-            super.handleEntityEvent(id);
-        }
     }
 
     @Override
@@ -331,21 +315,14 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        String dialogue = currentDialogue;
-        boolean goodMorning = entityData.get(GOOD_MORNING);
-
-        if (getDialogueTimer() <= 5) {
-            if (hasFoundChildren()) {
-                dialogue = Component.translatable(RESOURCE + "2").getString();
-            } else if (goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "0").getString();
-            } else {
-                dialogue = Component.translatable(RESOURCE + "1").getString();
-            }
-            currentDialogue = dialogue;
+    public Component chooseDialogue(ServerPlayer player) {
+        boolean goodMorning = greetedPlayers.greet(player);
+        if (hasFoundChildren()) {
+            return Component.translatable(RESOURCE + "2");
+        } else if (goodMorning) {
+            return Component.translatable(RESOURCE + "0");
         }
-        return dialogue;
+        return Component.translatable(RESOURCE + "1");
     }
 
     @Override
@@ -356,31 +333,6 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
     @Override
     public Pair<Integer, Integer> getIconLocation() {
         return new Pair<>(107, 136);
-    }
-
-    @Override
-    public int getDialogueTimer() {
-        return this.entityData.get(DIALOGUE_TIMER);
-    }
-
-    @Override
-    public void increaseDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, getDialogueTimer() + 1);
-    }
-
-    @Override
-    public void resetDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, 0);
-    }
-
-    @Override
-    public void setGoodMorning(boolean goodMorning) {
-        this.entityData.set(GOOD_MORNING, goodMorning);
-    }
-
-    @Override
-    public boolean getGoodMorning() {
-        return this.entityData.get(GOOD_MORNING);
     }
 
     @Override

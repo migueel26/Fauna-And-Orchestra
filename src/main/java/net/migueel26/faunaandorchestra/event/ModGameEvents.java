@@ -6,6 +6,7 @@ import net.migueel26.faunaandorchestra.block.ModBlocks;
 import net.migueel26.faunaandorchestra.block.custom.TipCaseBlock;
 import net.migueel26.faunaandorchestra.block.entity.TipCaseBlockEntity;
 import net.migueel26.faunaandorchestra.component.ModDataComponents;
+import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.effect.ModEffects;
 import net.migueel26.faunaandorchestra.entity.ModEntities;
 import net.migueel26.faunaandorchestra.entity.custom.*;
@@ -63,7 +64,9 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import vazkii.patchouli.api.PatchouliAPI;
 
 import java.util.List;
@@ -73,6 +76,26 @@ import java.util.Optional;
 public class ModGameEvents {
     private static int musicalityIndex;
     public static final float BUG_CHANCE = 0.1f;
+
+    // DIALOGUES
+    @SubscribeEvent
+    public static void tickDialogues(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            DialogueManager.tick(serverPlayer);
+        }
+    }
+
+    @SubscribeEvent
+    public static void removeDialogueOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            DialogueManager.remove(serverPlayer);
+        }
+    }
+
+    @SubscribeEvent
+    public static void clearDialoguesOnServerStop(ServerStoppedEvent event) {
+        DialogueManager.clear();
+    }
 
     @SubscribeEvent
     public static void quirkyFrogChoir(EntityTickEvent.Post event) {

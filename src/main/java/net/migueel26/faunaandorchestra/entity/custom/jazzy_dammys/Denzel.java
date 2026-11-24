@@ -8,6 +8,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
@@ -29,13 +30,10 @@ public class Denzel extends TravellingMusician implements GeoEntity {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     // TALKABLE (NOT REALLY USEFUL FOR NOW)
-    protected static final EntityDataAccessor<Integer> CONFIDENCE = SynchedEntityData.defineId(Denzel.class, EntityDataSerializers.INT);
-    protected static final EntityDataAccessor<Boolean> GOOD_MORNING = SynchedEntityData.defineId(Denzel.class, EntityDataSerializers.BOOLEAN);
     public static final int COOL_CONFIDENCE = 35;
     public static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/denzel_icon.png");
     protected int confidence;
     public static final String RESOURCE = "dialogue.faunaandorchestra.denzel";
-    public String currentDialogue;
 
     // MUSIC
     protected DanB danB;
@@ -44,13 +42,6 @@ public class Denzel extends TravellingMusician implements GeoEntity {
         super(entityType, level);
 
         this.setCustomName(Component.translatable("entity.faunaandorchestra.denzel"));
-    }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(CONFIDENCE, 0);
-        builder.define(GOOD_MORNING, true);
     }
 
     @Override
@@ -71,24 +62,15 @@ public class Denzel extends TravellingMusician implements GeoEntity {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (getDialogueTimer() == 0) {
-
-            if (level().isClientSide()) {
-                increaseDialogueTimer();
-            } else {
-                /*
-                this.confidence = ModSavedData.getConfidence((ServerLevel) level(), this, player.getUUID());
-                setConfidence(confidence);
-                if (this.confidence >= COOL_CONFIDENCE) {
-                    ModAdvancements.BEFRIEND_FAUST.get().trigger((ServerPlayer) player);
-                }
-                ModSavedData.saveConfidence((ServerLevel) level(), this, player.getUUID(), this.confidence + 1);
-                */
-            }
-
-            return InteractionResult.SUCCESS;
+        /*
+        this.confidence = ModSavedData.getConfidence((ServerLevel) level(), this, player.getUUID());
+        setConfidence(confidence);
+        if (this.confidence >= COOL_CONFIDENCE) {
+            ModAdvancements.BEFRIEND_FAUST.get().trigger((ServerPlayer) player);
         }
-        return InteractionResult.FAIL;
+        ModSavedData.saveConfidence((ServerLevel) level(), this, player.getUUID(), this.confidence + 1);
+        */
+        return interactAndTalk(player);
     }
 
     @Override
@@ -97,35 +79,8 @@ public class Denzel extends TravellingMusician implements GeoEntity {
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        // NOTE: % is the player's name
-        // # is laugh and it's animated
-        String dialogue = currentDialogue;
-        if (getDialogueTimer() <= 5) {
-            dialogue = Component.translatable(RESOURCE + "0").getString();
-            currentDialogue = dialogue;
-        }
-        return dialogue;
-    }
-
-    @Override
-    public void setConfidence(int confidence) {
-        entityData.set(CONFIDENCE, confidence);
-    }
-
-    @Override
-    public int getConfidence() {
-        return entityData.get(CONFIDENCE);
-    }
-
-    @Override
-    public void setGoodMorning(boolean goodMorning) {
-        entityData.set(GOOD_MORNING, goodMorning);
-    }
-
-    @Override
-    public boolean getGoodMorning() {
-        return entityData.get(GOOD_MORNING);
+    public Component chooseDialogue(ServerPlayer player) {
+        return Component.translatable(RESOURCE + "0");
     }
 
     public DanB getDanB() {

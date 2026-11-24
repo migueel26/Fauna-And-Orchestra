@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom.koala_workers;
 
+import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.entity.ModEntities;
 import net.migueel26.faunaandorchestra.entity.custom.ConductorEntity;
 import net.migueel26.faunaandorchestra.entity.custom.ListeningEntity;
@@ -42,9 +43,8 @@ public abstract class AbstractKoalaWorker extends AgeableMob implements Talkable
     protected ConductorEntity conductor;
     protected int workTime;
     // TALKABLE ENTITY
-    protected static final EntityDataAccessor<Integer> DIALOGUE_TIMER = SynchedEntityData.defineId(AbstractKoalaWorker.class, EntityDataSerializers.INT);
-    protected static final EntityDataAccessor<Boolean> GOOD_MORNING = SynchedEntityData.defineId(AbstractKoalaWorker.class, EntityDataSerializers.BOOLEAN);
-    public String currentDialogue;
+    // Players that already got the "Hey boss" in this lunch break
+    protected final GreetedPlayers greetedPlayers = new GreetedPlayers();
     protected AbstractKoalaWorker(EntityType<? extends AgeableMob> entityType, Level level) {
         super(entityType, level);
     }
@@ -57,8 +57,6 @@ public abstract class AbstractKoalaWorker extends AgeableMob implements Talkable
         builder.define(SLEEPING, true);
         builder.define(WORKING_STATION, BlockPos.ZERO);
         builder.define(WORK_TIME, 0);
-        builder.define(DIALOGUE_TIMER, 0);
-        builder.define(GOOD_MORNING, true);
     }
 
     @Override
@@ -146,31 +144,6 @@ public abstract class AbstractKoalaWorker extends AgeableMob implements Talkable
     @Override
     public Pair<Integer, Integer> getIconLocation() {
         return new Pair<>(107, 136);
-    }
-
-    @Override
-    public int getDialogueTimer() {
-        return entityData.get(DIALOGUE_TIMER);
-    }
-
-    @Override
-    public void increaseDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, getDialogueTimer() + 1);
-    }
-
-    @Override
-    public void resetDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, 0);
-    }
-
-    @Override
-    public void setGoodMorning(boolean goodMorning) {
-        entityData.set(GOOD_MORNING, goodMorning);
-    }
-
-    @Override
-    public boolean getGoodMorning() {
-        return entityData.get(GOOD_MORNING);
     }
 
     public void setWorkingStation(BlockPos workingStation) {

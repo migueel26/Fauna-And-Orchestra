@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom.koala_workers;
 
+import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.entity.ModEntities;
 import net.migueel26.faunaandorchestra.entity.custom.TalkableEntity;
@@ -16,6 +17,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -51,11 +53,9 @@ public class WorkerKoalaEntity extends AgeableMob implements GeoEntity, Talkable
     // SERVER SIDE
     private int despawnDelay;
     // TALKABLE ENTITY
-    protected static final EntityDataAccessor<Integer> DIALOGUE_TIMER = SynchedEntityData.defineId(WorkerKoalaEntity.class, EntityDataSerializers.INT);
-    protected static final EntityDataAccessor<Boolean> GOOD_MORNING = SynchedEntityData.defineId(WorkerKoalaEntity.class, EntityDataSerializers.BOOLEAN);
     public static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/koala_icon.png");
     public static final String RESOURCE = "dialogue.faunaandorchestra.worker_koala";
-    public String currentDialogue;
+    private final GreetedPlayers greetedPlayers = new GreetedPlayers();
     public WorkerKoalaEntity(EntityType<? extends AgeableMob> entityType, Level level) {
         super(entityType, level);
 
@@ -68,8 +68,6 @@ public class WorkerKoalaEntity extends AgeableMob implements GeoEntity, Talkable
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(DIALOGUE_TIMER, 0);
-        builder.define(GOOD_MORNING, true);
     }
 
     @Override
@@ -189,31 +187,17 @@ public class WorkerKoalaEntity extends AgeableMob implements GeoEntity, Talkable
             this.convertTo(getKoala(stack), true);
             
             return InteractionResult.SUCCESS;
-        } else if (getDialogueTimer() == 0) {
-            if (level().isClientSide()) {
-                increaseDialogueTimer();
-            }
-            return InteractionResult.SUCCESS;
         }
-        return InteractionResult.FAIL;
+        return interactAndTalk(player);
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        // NOTE: % is the koala's name
-        String dialogue = currentDialogue;
-        boolean goodMorning = entityData.get(GOOD_MORNING);
-        if (getDialogueTimer() <= 5) {
-            if (goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "0").getString();
-                String[] arr = dialogue.split("%");
-                dialogue = arr[0] + this.getCustomName().getString() + arr[1];
-            } else {
-                dialogue = Component.translatable(RESOURCE + "1").getString();
-            }
-            currentDialogue = dialogue;
+    public Component chooseDialogue(ServerPlayer player) {
+        if (greetedPlayers.greet(player)) {
+            // Hi, I'm <koala name>
+            return Component.translatable(RESOURCE + "0", this.getName());
         }
-        return dialogue;
+        return Component.translatable(RESOURCE + "1");
     }
 
     public EntityType<? extends AbstractKoalaWorker> getKoala(ItemStack stack) {
@@ -248,35 +232,6 @@ public class WorkerKoalaEntity extends AgeableMob implements GeoEntity, Talkable
     @Override
     public Pair<Integer, Integer> getIconLocation() {
         return new Pair<>(107, 136);
-    }
-
-    @Override
-    public int getDialogueTimer() {
-        return entityData.get(DIALOGUE_TIMER);
-    }
-
-    @Override
-    public void increaseDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, getDialogueTimer() + 1);
-    }
-
-    @Override
-    public void resetDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, 0);
-    }
-
-    public void setDialogueTimer(int timer) {
-        entityData.set(DIALOGUE_TIMER, timer);
-    }
-
-    @Override
-    public void setGoodMorning(boolean goodMorning) {
-        entityData.set(GOOD_MORNING, goodMorning);
-    }
-
-    @Override
-    public boolean getGoodMorning() {
-        return entityData.get(GOOD_MORNING);
     }
 
     @Nullable

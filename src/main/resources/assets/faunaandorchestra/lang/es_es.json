@@ -484,9 +484,9 @@
   "advancements.faunaandorchestra.help_termite_queen.desc": "¡Ayuda a la Termita reina a recuperar a sus bebés perdidos y obtén una nueva receta!",
 
   "dialogue.faunaandorchestra.faust0": "¡Encantado! Soy Fausto, y juntos somos Los Ringtails",
-  "dialogue.faunaandorchestra.faust1": "¡Me alegro de verte, %! ¿Con ganas de música?",
+  "dialogue.faunaandorchestra.faust1": "¡Me alegro de verte, %s! ¿Con ganas de música?",
   "dialogue.faunaandorchestra.faust1s": "¡Hey, tío! ¿Cómo te va? ¡Saluda a un viejo amigo!",
-  "dialogue.faunaandorchestra.faust2": "Ey, %. Intenta no volver asustarnos, ¿va?",
+  "dialogue.faunaandorchestra.faust2": "Ey, %s. Intenta no volver asustarnos, ¿va?",
   "dialogue.faunaandorchestra.faust3": "He tocado el acordeón desde chico. ¡El rarito!",
   "dialogue.faunaandorchestra.faust4": "¡Eres libre de darnos algo de oro de propina!",
   "dialogue.faunaandorchestra.faust5": "Tengo unos pocos items que te podrían venir bien, amigo",
@@ -512,8 +512,8 @@
 
   "dialogue.faunaandorchestra.orion0": "¡Hey! Soy Orión y este es mi compañero Fausto",
   "dialogue.faunaandorchestra.orion1": "¡Hey, colega! ¿Ya estás de vuelta?",
-  "dialogue.faunaandorchestra.orion1s": "¿Cómo te va, %? ¡Me alegra que vengas a vernos!",
-  "dialogue.faunaandorchestra.orion2": "Relaja, %. No nos molestes la próxima vez",
+  "dialogue.faunaandorchestra.orion1s": "¿Cómo te va, %s? ¡Me alegra que vengas a vernos!",
+  "dialogue.faunaandorchestra.orion2": "Relaja, %s. No nos molestes la próxima vez",
   "dialogue.faunaandorchestra.orion3": "Ser músicos ambulantes tiene sus ventajas, ¡como conocerte!",
   "dialogue.faunaandorchestra.orion4": "¡Algo de oro estaría bien! Mi guitarra no se compró sola",
   "dialogue.faunaandorchestra.orion5": "Fausto es el cerebrito del dúo. Yo sigo más mi intuición",
@@ -575,7 +575,7 @@
   "dialogue.faunaandorchestra.anya1": "Si quieres descubrir las maravillas de este musical mundo y liberarnos de él, toma esta guía.",
   "dialogue.faunaandorchestra.anya1b": "Si quieres descubrir las maravillas de este musical mundo y liberarnos de él, busca la Symphonia.",
 
-  "dialogue.faunaandorchestra.worker_koala0": "Buenas, me llamo %. ¡Recibí tu carta y vengo a trabajar!",
+  "dialogue.faunaandorchestra.worker_koala0": "Buenas, me llamo %s. ¡Recibí tu carta y vengo a trabajar!",
   "dialogue.faunaandorchestra.worker_koala1": "Dame cualquier §lkit§r para empezar la faena. ¡No tardes!",
 
   "dialogue.faunaandorchestra.tailor_koala0": "¡Asígname una máquina de coser con una batuta!",
@@ -645,9 +645,9 @@
   "dialogue.faunaandorchestra.farmer_koala20": "Es como si naciéramos amando la música, ¿no crees?",
 
   "dialogue.faunaandorchestra.dan_b0": "¡Soy Dan B, el mejor pianista! ¡Somos los Jazzy Dammys!",
-  "dialogue.faunaandorchestra.dan_b1": "¡%! ¡Has vuelto! ¿Listo para un poco de jazz?",
-  "dialogue.faunaandorchestra.dan_b1s": "¡¿Ese es mi amigo %?! ¡Cuánto tiempo! ¿Qué tal?",
-  "dialogue.faunaandorchestra.dan_b2": "Eso no moló, %. ¡Nos asustamos la otra vez!",
+  "dialogue.faunaandorchestra.dan_b1": "¡%s! ¡Has vuelto! ¿Listo para un poco de jazz?",
+  "dialogue.faunaandorchestra.dan_b1s": "¡¿Ese es mi amigo %s?! ¡Cuánto tiempo! ¿Qué tal?",
+  "dialogue.faunaandorchestra.dan_b2": "Eso no moló, %s. ¡Nos asustamos la otra vez!",
   "dialogue.faunaandorchestra.dan_b3": "Es fascinante cómo los mitos me ayudan a entender todo.",
   "dialogue.faunaandorchestra.dan_b4": "¡Denise es mi melliza! ¡Le gano por 5 minutos!",
   "dialogue.faunaandorchestra.dan_b5": "Denzel es el tío más genial. ¡La batería SÍ que es lo suyo!",

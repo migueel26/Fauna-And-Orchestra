@@ -2,6 +2,8 @@ package net.migueel26.faunaandorchestra.entity.custom.jazzy_dammys;
 
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
+import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
+import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.entity.custom.TravellingMusician;
 import net.migueel26.faunaandorchestra.entity.goals.DanBFindJazzyDammysGoal;
 import net.migueel26.faunaandorchestra.entity.goals.JazzyDammysRunAwayGoal;
@@ -46,16 +48,16 @@ public class DanB extends TravellingMusician implements GeoEntity {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     // TALKABLE
-    protected static final EntityDataAccessor<Integer> CONFIDENCE = SynchedEntityData.defineId(DanB.class, EntityDataSerializers.INT);
-    protected static final EntityDataAccessor<Boolean> GOOD_MORNING = SynchedEntityData.defineId(DanB.class, EntityDataSerializers.BOOLEAN);
     public static final int COOL_CONFIDENCE = 35;
     public static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/dan_b_icon.png");
     protected int confidence;
     public static final String RESOURCE = "dialogue.faunaandorchestra.dan_b";
-    public String currentDialogue;
+    private final GreetedPlayers greetedPlayers = new GreetedPlayers();
 
     // MYTHS
-    protected static final EntityDataAccessor<Integer> CURRENT_MYTH = SynchedEntityData.defineId(DanB.class, EntityDataSerializers.INT);
+    public static final int NO_MYTH = -1;
+    // Myth unlocked by the current interaction, used by chooseDialogue (server only)
+    private int currentMyth = NO_MYTH;
 
     // MUSIC
     protected List<Player> playersListening = new ArrayList<>();
@@ -68,14 +70,6 @@ public class DanB extends TravellingMusician implements GeoEntity {
         super(entityType, level);
 
         this.setCustomName(Component.translatable("entity.faunaandorchestra.dan_b"));
-    }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(CONFIDENCE, 0);
-        builder.define(GOOD_MORNING, true);
-        builder.define(CURRENT_MYTH, -1);
     }
 
     @Override
@@ -97,57 +91,54 @@ public class DanB extends TravellingMusician implements GeoEntity {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (getDialogueTimer() == 0) {
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
 
-            if (level().isClientSide()) {
-                increaseDialogueTimer();
-            } else {
-                activateMyth(player);
+        ServerPlayer serverPlayer = (ServerPlayer) player;
+        if (DialogueManager.isTalking(serverPlayer, this)) return InteractionResult.FAIL;
 
-                this.confidence = ModSavedData.getConfidence((ServerLevel) level(), this, player.getUUID());
-                setConfidence(confidence);
-                if (this.confidence >= COOL_CONFIDENCE) {
-                    //ModAdvancements.BEFRIEND_FAUST.get().trigger((ServerPlayer) player);
-                }
-                ModSavedData.saveConfidence((ServerLevel) level(), this, player.getUUID(), this.confidence + 1);
-            }
-            return InteractionResult.SUCCESS;
+        this.currentMyth = activateMyth(player);
+
+        this.confidence = ModSavedData.getConfidence((ServerLevel) level(), this, player.getUUID());
+        if (this.confidence >= COOL_CONFIDENCE) {
+            //ModAdvancements.BEFRIEND_FAUST.get().trigger((ServerPlayer) player);
         }
-        return InteractionResult.FAIL;
+        // The dialogue uses the confidence from before this visit
+        talkTo(serverPlayer);
+        this.currentMyth = NO_MYTH;
+        ModSavedData.saveConfidence((ServerLevel) level(), this, player.getUUID(), this.confidence + 1);
+        return InteractionResult.SUCCESS;
     }
 
-    private void activateMyth(Player player) {
+    /** Returns the myth this interaction unlocks, or NO_MYTH. */
+    private int activateMyth(Player player) {
         CompoundTag persistentData = player.getPersistentData();
         CompoundTag data = persistentData.getCompound(ServerPlayer.PERSISTED_NBT_TAG);
         int myths = data.getInt(MYTHS_DATA_KEY);
 
         boolean updatePersistentData = false;
+        int myth = NO_MYTH;
 
         if (!AdvancementUtil.hasAdvancement(player, FaunaAndOrchestra.MOD_ID, "myths/dan_myth0") && AdvancementUtil.hasAdvancement(player, ResourceLocation.DEFAULT_NAMESPACE, "story/form_obsidian")) {
             ModAdvancements.DAN_MYTH0.get().trigger((ServerPlayer) player);
-            setCurrentMyth(0);
-            setGoodMorning(false);
+            myth = 0;
             data.putInt(MYTHS_DATA_KEY, myths | 1);
             updatePersistentData = true;
         } else if (!AdvancementUtil.hasAdvancement(player, FaunaAndOrchestra.MOD_ID, "myths/dan_myth1") && AdvancementUtil.hasAdvancement(player, ResourceLocation.DEFAULT_NAMESPACE, "adventure/hero_of_the_village")) {
             ModAdvancements.DAN_MYTH1.get().trigger((ServerPlayer) player);
-            setCurrentMyth(1);
-            setGoodMorning(false);
+            myth = 1;
             data.putInt(MYTHS_DATA_KEY, myths | 2);
             updatePersistentData = true;
         } else if (!AdvancementUtil.hasAdvancement(player, FaunaAndOrchestra.MOD_ID, "myths/dan_myth2") && AdvancementUtil.hasAdvancement(player, ResourceLocation.DEFAULT_NAMESPACE, "nether/explore_nether")) {
             ModAdvancements.DAN_MYTH2.get().trigger((ServerPlayer) player);
-            setCurrentMyth(2);
+            myth = 2;
             data.putInt(MYTHS_DATA_KEY, myths | 4);
-            setGoodMorning(false);
             updatePersistentData = true;
 
             player.addItem(RecipesUtil.recipeOfItem(ModItems.FLORAL_BOOTS.get()));
         } else if (!AdvancementUtil.hasAdvancement(player, FaunaAndOrchestra.MOD_ID, "myths/dan_myth3") && AdvancementUtil.hasAdvancement(player, FaunaAndOrchestra.MOD_ID, "pan_flute")) {
             ModAdvancements.DAN_MYTH3.get().trigger((ServerPlayer) player);
-            setCurrentMyth(3);
+            myth = 3;
             data.putInt(MYTHS_DATA_KEY, myths | 8);
-            setGoodMorning(false);
             updatePersistentData = true;
         }
 
@@ -155,6 +146,7 @@ public class DanB extends TravellingMusician implements GeoEntity {
             persistentData.put(ServerPlayer.PERSISTED_NBT_TAG, data);
         }
 
+        return myth;
     }
 
     @Override
@@ -163,37 +155,25 @@ public class DanB extends TravellingMusician implements GeoEntity {
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        // NOTE: % is the player's name
-        // # is laugh and it's animated
-        String dialogue = currentDialogue;
-        boolean goodMorning = entityData.get(GOOD_MORNING);
-        this.confidence = getConfidence();
-        if (getDialogueTimer() <= 5) {
-            if (getCurrentMyth() != -1) {
-                dialogue = Component.translatable(RESOURCE + ".myth" + getCurrentMyth()).getString();
-            } else if (confidence == -1) {
-                dialogue = Component.translatable(RESOURCE + "2").getString();
-                String[] arr = dialogue.split("%");
-                dialogue = arr[0] + player.getDisplayName().getString() + arr[1];
-            } else if (confidence == 0 && goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "0").getString();
-            } else if (confidence > 0 && confidence <= COOL_CONFIDENCE && goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "1").getString();
-                String[] arr = dialogue.split("%");
-                dialogue = arr[0] + player.getDisplayName().getString() + arr[1];
-            } else if (confidence > COOL_CONFIDENCE && goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "1s").getString();
-                String[] arr = dialogue.split("%");
-                dialogue = arr[0] + player.getDisplayName().getString() + arr[1];
-            } else {
-                int randomDialogue = random.nextIntBetweenInclusive(3, 20);
-                dialogue = Component.translatable(RESOURCE + randomDialogue).getString();
-                if (randomDialogue >= 16 && confidence > COOL_CONFIDENCE && randomDialogue < 20) dialogue = Component.translatable(RESOURCE + randomDialogue + "s").getString();
-            }
-            currentDialogue = dialogue;
+    public Component chooseDialogue(ServerPlayer player) {
+        // " #" at the end is an animated laugh
+        // A myth also counts as the greeting
+        boolean goodMorning = greetedPlayers.greet(player);
+        if (currentMyth != NO_MYTH) {
+            return Component.translatable(RESOURCE + ".myth" + currentMyth);
+        } else if (confidence == -1) {
+            return Component.translatable(RESOURCE + "2", player.getDisplayName());
+        } else if (confidence == 0 && goodMorning) {
+            return Component.translatable(RESOURCE + "0");
+        } else if (confidence > 0 && confidence <= COOL_CONFIDENCE && goodMorning) {
+            return Component.translatable(RESOURCE + "1", player.getDisplayName());
+        } else if (confidence > COOL_CONFIDENCE && goodMorning) {
+            return Component.translatable(RESOURCE + "1s", player.getDisplayName());
         }
-        return dialogue;
+
+        int randomDialogue = random.nextIntBetweenInclusive(3, 20);
+        if (randomDialogue >= 16 && confidence > COOL_CONFIDENCE && randomDialogue < 20) return Component.translatable(RESOURCE + randomDialogue + "s");
+        return Component.translatable(RESOURCE + randomDialogue);
     }
 
     @Override
@@ -240,26 +220,6 @@ public class DanB extends TravellingMusician implements GeoEntity {
         super.tickDeath();
     }
 
-    @Override
-    public void setConfidence(int confidence) {
-        entityData.set(CONFIDENCE, confidence);
-    }
-
-    @Override
-    public int getConfidence() {
-        return entityData.get(CONFIDENCE);
-    }
-
-    @Override
-    public void setGoodMorning(boolean goodMorning) {
-        entityData.set(GOOD_MORNING, goodMorning);
-    }
-
-    @Override
-    public boolean getGoodMorning() {
-        return entityData.get(GOOD_MORNING);
-    }
-
     public Denise getDenise() {
         return denise;
 
@@ -279,14 +239,6 @@ public class DanB extends TravellingMusician implements GeoEntity {
 
     public void setDelroy(Delroy delroy) {
         this.delroy = delroy;
-    }
-
-    public void setCurrentMyth(int myth) {
-        entityData.set(CURRENT_MYTH, myth);
-    }
-
-    public int getCurrentMyth() {
-        return entityData.get(CURRENT_MYTH);
     }
 
     @Override

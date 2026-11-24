@@ -16,7 +16,6 @@ import oshi.util.tuples.Pair;
 
 public abstract class TravellingMusician extends AgeableMob implements TalkableEntity {
     protected static final EntityDataAccessor<Boolean> IS_PLAYING = SynchedEntityData.defineId(TravellingMusician.class, EntityDataSerializers.BOOLEAN);
-    protected static final EntityDataAccessor<Integer> DIALOGUE_TIMER = SynchedEntityData.defineId(TravellingMusician.class, EntityDataSerializers.INT);
     protected static final EntityDataAccessor<Boolean> MOVABLE = SynchedEntityData.defineId(TravellingMusician.class, EntityDataSerializers.BOOLEAN);
 
     protected TravellingMusician(EntityType<? extends AgeableMob> entityType, Level level) {
@@ -27,7 +26,6 @@ public abstract class TravellingMusician extends AgeableMob implements TalkableE
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(IS_PLAYING, false);
-        builder.define(DIALOGUE_TIMER, 0);
         builder.define(MOVABLE, false);
     }
 
@@ -87,21 +85,6 @@ public abstract class TravellingMusician extends AgeableMob implements TalkableE
         return new Pair<>(107, 136);
     }
 
-    @Override
-    public int getDialogueTimer() {
-        return entityData.get(DIALOGUE_TIMER);
-    }
-
-    @Override
-    public void increaseDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, getDialogueTimer() + 1);
-    }
-
-    @Override
-    public void resetDialogueTimer() {
-        entityData.set(DIALOGUE_TIMER, 0);
-    }
-
     public void setPlaying(boolean playing) {
         this.entityData.set(IS_PLAYING, playing);
     }
@@ -117,7 +100,4 @@ public abstract class TravellingMusician extends AgeableMob implements TalkableE
     public boolean isMovable() {
         return this.entityData.get(MOVABLE);
     }
-
-    public abstract void setConfidence(int confidence);
-    public abstract int getConfidence();
 }

@@ -259,7 +259,7 @@ public class TailorKoalaEntity extends AbstractKoalaWorker {
 
             if (workTime == START_PAUSE) {
                 this.level().setBlock(workingStation, level().getBlockState(workingStation).setValue(SewingMachineBlock.SEWING, false), 3);
-                this.setGoodMorning(true);
+                greetedPlayers.reset();
             }
 
             if (workTime == END_PAUSE - 4) {
@@ -379,12 +379,9 @@ public class TailorKoalaEntity extends AbstractKoalaWorker {
             this.openCustomMenu(player);
             return InteractionResult.SUCCESS;
 
-        } else if (getDialogueTimer() == 0) {
+        } else {
             // The koala talks
-            if (level().isClientSide()) {
-                increaseDialogueTimer();
-            }
-            return InteractionResult.SUCCESS;
+            return interactAndTalk(player);
         }
         return InteractionResult.FAIL;
     }
@@ -395,31 +392,20 @@ public class TailorKoalaEntity extends AbstractKoalaWorker {
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        // NOTE: % is the koala's name
-        String dialogue = currentDialogue;
-        boolean goodMorning = entityData.get(GOOD_MORNING);
-        if (getDialogueTimer() <= 5) {
-            if (isSewing()) {
-                if (isInLunchBreak()) {
-                    if (goodMorning) {
-                        // Hey boss
-                        dialogue = Component.translatable(RESOURCE + "2").getString();
-                    } else {
-                        int randomDialogue = random.nextIntBetweenInclusive(3, 20);
-                        dialogue = Component.translatable(RESOURCE + randomDialogue).getString();
-                    }
-                } else {
-                    // I'm working, don't bother me
-                    dialogue = Component.translatable(RESOURCE + "1").getString();
-                }
-            } else {
-                // Guide me to the table
-                dialogue = Component.translatable(RESOURCE + "0").getString();
+    public Component chooseDialogue(ServerPlayer player) {
+        boolean goodMorning = greetedPlayers.greet(player);
+        if (!isSewing()) {
+            // Guide me to the table
+            return Component.translatable(RESOURCE + "0");
+        } else if (isInLunchBreak()) {
+            if (goodMorning) {
+                // Hey boss
+                return Component.translatable(RESOURCE + "2");
             }
-            currentDialogue = dialogue;
+            return Component.translatable(RESOURCE + random.nextIntBetweenInclusive(3, 20));
         }
-        return dialogue;
+        // I'm working, don't bother me
+        return Component.translatable(RESOURCE + "1");
     }
 
     public ItemStack getCatalogChoice() {

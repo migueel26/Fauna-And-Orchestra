@@ -2,6 +2,8 @@ package net.migueel26.faunaandorchestra.entity.custom;
 
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
+import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
+import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.entity.goals.FaustFindOrionGoal;
 import net.migueel26.faunaandorchestra.entity.goals.RingtailsRunAwayGoal;
 import net.migueel26.faunaandorchestra.networking.*;
@@ -39,13 +41,11 @@ public class Faust extends TravellingMusician implements GeoEntity {
     private static final RawAnimation PLAYING = RawAnimation.begin().thenPlay("playing");
     private static final RawAnimation WALK = RawAnimation.begin().thenPlay("walk");
     private static final RawAnimation IDLE = RawAnimation.begin().thenPlay("idle");
-    protected static final EntityDataAccessor<Integer> CONFIDENCE = SynchedEntityData.defineId(Faust.class, EntityDataSerializers.INT);
-    protected static final EntityDataAccessor<Boolean> GOOD_MORNING = SynchedEntityData.defineId(Faust.class, EntityDataSerializers.BOOLEAN);
     public static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/faust_icon.png");
     public static final int COOL_CONFIDENCE = 35;
     public static final int DEFAULT_LOOK_TIME = 60;
     public static final String RESOURCE = "dialogue.faunaandorchestra.faust";
-    public String currentDialogue;
+    private final GreetedPlayers greetedPlayers = new GreetedPlayers();
     private List<Player> playersListening = new ArrayList<>();
     private int nearbyPlayersSearchDelay = 0;
 
@@ -62,13 +62,6 @@ public class Faust extends TravellingMusician implements GeoEntity {
         this.setCustomName(Component.translatable("entity.faunaandorchestra.faust"));
         this.tipCasePos = null;
         this.lookTime = DEFAULT_LOOK_TIME;
-    }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(CONFIDENCE, 0);
-        builder.define(GOOD_MORNING, true);
     }
 
     @Override
@@ -90,21 +83,19 @@ public class Faust extends TravellingMusician implements GeoEntity {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (getDialogueTimer() == 0) {
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
 
-            if (level().isClientSide()) {
-                increaseDialogueTimer();
-            } else {
-                this.confidence = ModSavedData.getConfidence((ServerLevel) level(), this, player.getUUID());
-                setConfidence(confidence);
-                if (this.confidence >= COOL_CONFIDENCE) {
-                    ModAdvancements.BEFRIEND_FAUST.get().trigger((ServerPlayer) player);
-                }
-                ModSavedData.saveConfidence((ServerLevel) level(), this, player.getUUID(), this.confidence + 1);
-            }
-            return InteractionResult.SUCCESS;
+        ServerPlayer serverPlayer = (ServerPlayer) player;
+        if (DialogueManager.isTalking(serverPlayer, this)) return InteractionResult.FAIL;
+
+        this.confidence = ModSavedData.getConfidence((ServerLevel) level(), this, player.getUUID());
+        if (this.confidence >= COOL_CONFIDENCE) {
+            ModAdvancements.BEFRIEND_FAUST.get().trigger(serverPlayer);
         }
-        return InteractionResult.FAIL;
+        // The dialogue uses the confidence from before this visit
+        talkTo(serverPlayer);
+        ModSavedData.saveConfidence((ServerLevel) level(), this, player.getUUID(), this.confidence + 1);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -211,49 +202,22 @@ public class Faust extends TravellingMusician implements GeoEntity {
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        // NOTE: % is the player's name
-        // # is laugh and it's animated
-        String dialogue = currentDialogue;
-        boolean goodMorning = entityData.get(GOOD_MORNING);
-        this.confidence = getConfidence();
-        if (getDialogueTimer() <= 5) {
-            if (confidence == -1) {
-                dialogue = Component.translatable(RESOURCE + "2").getString();
-                String[] arr = dialogue.split("%");
-                dialogue = arr[0] + player.getDisplayName().getString() + arr[1];
-            } else if (confidence == 0 && goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "0").getString();
-            } else if (confidence > 0 && confidence <= COOL_CONFIDENCE && goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "1").getString();
-                String[] arr = dialogue.split("%");
-                dialogue = arr[0] + player.getDisplayName().getString() + arr[1];
-            } else if (confidence > COOL_CONFIDENCE && goodMorning) {
-                dialogue = Component.translatable(RESOURCE + "1s").getString();
-            } else {
-                int randomDialogue = random.nextInt(3, 20);
-                dialogue = Component.translatable(RESOURCE + randomDialogue).getString();
-                if (randomDialogue >= 16 && confidence > COOL_CONFIDENCE) dialogue = Component.translatable(RESOURCE + randomDialogue + "s").getString();
-            }
-            currentDialogue = dialogue;
+    public Component chooseDialogue(ServerPlayer player) {
+        // " #" at the end is an animated laugh
+        boolean goodMorning = greetedPlayers.greet(player);
+        if (confidence == -1) {
+            return Component.translatable(RESOURCE + "2", player.getDisplayName());
+        } else if (confidence == 0 && goodMorning) {
+            return Component.translatable(RESOURCE + "0");
+        } else if (confidence > 0 && confidence <= COOL_CONFIDENCE && goodMorning) {
+            return Component.translatable(RESOURCE + "1", player.getDisplayName());
+        } else if (confidence > COOL_CONFIDENCE && goodMorning) {
+            return Component.translatable(RESOURCE + "1s");
         }
-        return dialogue;
-    }
 
-    public void setGoodMorning(boolean goodMorning) {
-        entityData.set(GOOD_MORNING, goodMorning);
-    }
-
-    public boolean getGoodMorning() {
-        return entityData.get(GOOD_MORNING);
-    }
-
-    public void setConfidence(int confidence) {
-        entityData.set(CONFIDENCE, confidence);
-    }
-
-    public int getConfidence() {
-        return entityData.get(CONFIDENCE);
+        int randomDialogue = random.nextInt(3, 20);
+        if (randomDialogue >= 16 && confidence > COOL_CONFIDENCE) return Component.translatable(RESOURCE + randomDialogue + "s");
+        return Component.translatable(RESOURCE + randomDialogue);
     }
 
     public BlockPos getTipCasePos() {

@@ -181,14 +181,10 @@ public class FarmerKoalaEntity extends AbstractKoalaWorker {
             this.openCustomMenu(player);
             return InteractionResult.SUCCESS;
 
-        } else if (getDialogueTimer() == 0) {
+        } else {
             // The koala talks
-            if (level().isClientSide()) {
-                increaseDialogueTimer();
-            }
-            return InteractionResult.SUCCESS;
+            return interactAndTalk(player);
         }
-        return InteractionResult.FAIL;
     }
 
     private void openCustomMenu(Player player) {
@@ -205,7 +201,7 @@ public class FarmerKoalaEntity extends AbstractKoalaWorker {
         // LUNCH BREAK
         if (isInLunchBreak() && !level().isClientSide()) {
             if (workTime == 0) {
-                this.setGoodMorning(true);
+                greetedPlayers.reset();
             }
 
             if (tickCount % 20 == 0) {
@@ -318,28 +314,17 @@ public class FarmerKoalaEntity extends AbstractKoalaWorker {
     }
 
     @Override
-    public String getRandomDialogue(Player player) {
-        // NOTE: % is the koala's name
-        String dialogue = currentDialogue;
-        boolean goodMorning = entityData.get(GOOD_MORNING);
-        if (getDialogueTimer() <= 5) {
-            if (hasWorkingStation()) {
-                if (isInLunchBreak()) {
-                    if (goodMorning) {
-                        // Hey boss
-                        dialogue = Component.translatable(RESOURCE + "2").getString();
-                    } else {
-                        int randomDialogue = random.nextIntBetweenInclusive(3, 20);
-                        dialogue = Component.translatable(RESOURCE + randomDialogue).getString();
-                    }
-                }
-            } else {
-                // Guide me to the table
-                dialogue = Component.translatable(RESOURCE + "0").getString();
-            }
-            currentDialogue = dialogue;
+    public Component chooseDialogue(ServerPlayer player) {
+        boolean goodMorning = greetedPlayers.greet(player);
+        if (!hasWorkingStation()) {
+            // Guide me to the table
+            return Component.translatable(RESOURCE + "0");
         }
-        return dialogue;
+        if (goodMorning) {
+            // Hey boss
+            return Component.translatable(RESOURCE + "2");
+        }
+        return Component.translatable(RESOURCE + random.nextIntBetweenInclusive(3, 20));
     }
 
     @Override

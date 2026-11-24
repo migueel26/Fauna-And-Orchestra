@@ -7,6 +7,7 @@ import net.migueel26.faunaandorchestra.entity.custom.boss.TheGreatComposer;
 import net.migueel26.faunaandorchestra.entity.custom.jazzy_dammys.DanB;
 import net.migueel26.faunaandorchestra.mixins.client.accessors.ClientLevelAccessor;
 import net.migueel26.faunaandorchestra.mixins.interfaces.ISoundManagerMixin;
+import net.migueel26.faunaandorchestra.screen.custom.ClientDialogueState;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.migueel26.faunaandorchestra.sound.custom.*;
 import net.migueel26.faunaandorchestra.util.MusicUtil;
@@ -194,5 +195,13 @@ public class ClientPayloadHandler {
                 System.err.println("The UUID in the StartPlayerInstrumentMusicPayload is for a player that does not exist");
             }
         }
+    }
+
+    public static void handleStartDialogueOnNetwork(StartDialogueS2CPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> ClientDialogueState.start(payload.speakerId(), payload.line()));
+    }
+
+    public static void handleEndDialogueOnNetwork(EndDialogueS2CPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> ClientDialogueState.end(payload.speakerId()));
     }
 }
