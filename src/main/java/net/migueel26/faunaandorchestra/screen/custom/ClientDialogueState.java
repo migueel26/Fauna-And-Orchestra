@@ -1,24 +1,12 @@
 package net.migueel26.faunaandorchestra.screen.custom;
 
-import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
-import net.migueel26.faunaandorchestra.block.custom.TipCaseBlock;
-import net.migueel26.faunaandorchestra.block.entity.TipCaseBlockEntity;
 import net.migueel26.faunaandorchestra.dialogue.DialogueIcon;
 import net.migueel26.faunaandorchestra.dialogue.DialogueLine;
 import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
-import net.migueel26.faunaandorchestra.entity.custom.Faust;
-import net.migueel26.faunaandorchestra.mixins.client.accessors.ClientLevelAccessor;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -32,8 +20,6 @@ public final class ClientDialogueState {
     public static final int HIDE_START = DialogueManager.ANIMATION_LENGTH - DialogueScreen.TRANSITION_DURATION;
     public static final int END_TIME = DialogueManager.ANIMATION_LENGTH;
 
-    private static final ResourceLocation FAUST_ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/faust_icon.png");
-    private static final ResourceLocation ORION_ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/orion_icon.png");
     private static final String LAUGH_MARK = "#";
 
     @Nullable
@@ -65,69 +51,17 @@ public final class ClientDialogueState {
 
     public static void tick(Minecraft minecraft) {
         LocalPlayer player = minecraft.player;
-        ClientLevel level = minecraft.level;
-        if (player == null || level == null) {
+        if (player == null || minecraft.level == null) {
             clear();
             return;
         }
-        if (minecraft.isPaused()) return;
-
-        checkTipCasePrize(minecraft, level, player);
-
-        if (current == null) return;
+        if (minecraft.isPaused() || current == null) return;
 
         current.tick(player);
 
         if (current.getTimer() > END_TIME) {
             current = null;
         }
-    }
-
-    // Prize dialogue for Faust & Orion (still detected on the client)
-    private static void checkTipCasePrize(Minecraft minecraft, ClientLevel level, LocalPlayer player) {
-        if (!(minecraft.hitResult instanceof BlockHitResult blockHitResult)) return;
-
-        BlockPos blockPos = blockHitResult.getBlockPos();
-        BlockState state = level.getBlockState(blockPos);
-        BlockEntity blockEntity = level.getBlockEntity(blockPos);
-        if (blockEntity instanceof TipCaseBlockEntity tipCaseBE
-                && tipCaseBE.getOwner() != null
-                && ((ClientLevelAccessor) level).callGetEntities().get(tipCaseBE.getOwner()) instanceof Faust) {
-            // The tip case is property of Faust & Orion
-            int tips = tipCaseBE.getTips();
-            int prize = -1;
-            if (tips == TipCaseBlock.FIRST_REWARD && state.getValue(TipCaseBlock.FIRST)) {
-                level.setBlock(blockPos, state.setValue(TipCaseBlock.FIRST, false), 3);
-                prize = 1;
-            } else if (tips == TipCaseBlock.SECOND_REWARD && state.getValue(TipCaseBlock.SECOND)) {
-                level.setBlock(blockPos, state.setValue(TipCaseBlock.SECOND, false), 3);
-                prize = 2;
-            } if (tips == TipCaseBlock.THIRD_REWARD && state.getValue(TipCaseBlock.THIRD)) {
-                level.setBlock(blockPos, state.setValue(TipCaseBlock.THIRD, false), 3);
-                prize = 3;
-            }
-
-            if (prize != -1) {
-                start(DialogueManager.NO_SPEAKER, prizeLine(prize));
-            }
-        }
-    }
-
-    private static DialogueLine prizeLine(int prize) {
-        int x = 107 - 5;
-        int y = 136;
-        List<DialogueIcon> icons = switch (prize) {
-            case 2 -> List.of(new DialogueIcon(FAUST_ICON, x, y, 49, 60));
-            case 3 -> List.of(new DialogueIcon(ORION_ICON, x, y, 49, 60), new DialogueIcon(FAUST_ICON, x + 15, y, 49, 60));
-            default -> List.of(new DialogueIcon(ORION_ICON, x, y, 49, 60));
-        };
-        return new DialogueLine(
-                Component.translatable("dialogue.faunaandorchestra.ringtails_prize" + prize),
-                icons,
-                prize == 3 ? 10 : 0,
-                DialogueLine.THREE_LINES_SHIFT,
-                DialogueLine.DEFAULT_TEXT_WIDTH
-        );
     }
 
     public static final class ActiveDialogue {

@@ -3,6 +3,7 @@ package net.migueel26.faunaandorchestra.block.custom;
 import com.mojang.serialization.MapCodec;
 import net.migueel26.faunaandorchestra.block.entity.ComposerGravestoneBlockEntity;
 import net.migueel26.faunaandorchestra.block.entity.TipCaseBlockEntity;
+import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.entity.custom.Faust;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
@@ -14,6 +15,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -177,7 +179,7 @@ public class TipCaseBlock extends HorizontalDirectionalBlock implements EntityBl
                 if (!level.isClientSide()) {
                     Entity entity = null;
                     if (tipCase.getOwner() != null) entity = ((ServerLevel) level).getEntity(tipCase.getOwner());
-                    if (entity instanceof Faust) giveRingtailsTipAward(state, level, pos, player, nextTips);
+                    if (entity instanceof Faust faust) giveRingtailsTipAward(state, level, pos, player, faust, nextTips);
                 }
 
             } else if (player.getItemInHand(hand).is(Items.GOLD_INGOT) && tips == THIRD_REWARD) {
@@ -209,19 +211,46 @@ public class TipCaseBlock extends HorizontalDirectionalBlock implements EntityBl
         return ItemInteractionResult.SUCCESS;
     }
 
-    private static void giveRingtailsTipAward(BlockState state, Level level, BlockPos pos, Player player, int tips) {
-        if (tips == FIRST_REWARD && state.getValue(TipCaseBlock.FIRST)) {
-            popResourceFromFace(level, pos, Direction.UP, new ItemStack(ModItems.MUSIC_BOTTLE.get()));
-            level.playSound(null, pos,
-                    ModSounds.SUCCESSFUL_TAME.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
-        } else if (tips == SECOND_REWARD && state.getValue(TipCaseBlock.SECOND)) {
-            popResourceFromFace(level, pos, Direction.UP, new ItemStack(ModItems.SHEET_FRAGMENTS.get()));
-            level.playSound(null, pos,
-                    ModSounds.SUCCESSFUL_TAME.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
-        } else if (tips == THIRD_REWARD && state.getValue(TipCaseBlock.THIRD)) {
-            popResourceFromFace(level, pos, Direction.UP, new ItemStack(ModItems.RINGTAILS_POSTER.get()));
-            level.playSound(null, pos,
-                    ModSounds.SUCCESSFUL_TAME.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+    /** Server side. Gives the prize once per reward, and the Ringtails thank the player who tipped. */
+    private void giveRingtailsTipAward(BlockState state, Level level, BlockPos pos, Player player, Faust faust, int tips) {
+        int prize;
+        BooleanProperty reward;
+        ItemStack item;
+        if (tips == FIRST_REWARD && state.getValue(FIRST)) {
+            prize = 1;
+            reward = FIRST;
+            item = new ItemStack(ModItems.MUSIC_BOTTLE.get());
+        } else if (tips == SECOND_REWARD && state.getValue(SECOND)) {
+            prize = 2;
+            reward = SECOND;
+            item = new ItemStack(ModItems.SHEET_FRAGMENTS.get());
+        } else if (tips == THIRD_REWARD && state.getValue(THIRD)) {
+            prize = 3;
+            reward = THIRD;
+            item = new ItemStack(ModItems.RINGTAILS_POSTER.get());
+        } else {
+            return;
+        }
+
+        popResourceFromFace(level, pos, Direction.UP, item);
+        level.playSound(null, pos,
+                ModSounds.SUCCESSFUL_TAME.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+
+        // The reward can't be given again
+        claimRewardBothHalves(level, pos, state, reward);
+
+        if (player instanceof ServerPlayer serverPlayer) {
+            DialogueManager.start(serverPlayer, faust, Faust.prizeDialogue(prize));
+        }
+    }
+
+    private void claimRewardBothHalves(Level level, BlockPos pos, BlockState state, BooleanProperty reward) {
+        level.setBlock(pos, state.setValue(reward, false), 3);
+
+        BlockPos otherHalfPos = pos.relative(getConnectedDirection(state));
+        BlockState otherState = level.getBlockState(otherHalfPos);
+        if (otherState.is(this)) {
+            level.setBlock(otherHalfPos, otherState.setValue(reward, false), 3);
         }
     }
 

@@ -2,6 +2,8 @@ package net.migueel26.faunaandorchestra.entity.custom;
 
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
+import net.migueel26.faunaandorchestra.dialogue.DialogueIcon;
+import net.migueel26.faunaandorchestra.dialogue.DialogueLine;
 import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.entity.goals.FaustFindOrionGoal;
@@ -218,6 +220,24 @@ public class Faust extends TravellingMusician implements GeoEntity {
         int randomDialogue = random.nextInt(3, 20);
         if (randomDialogue >= 16 && confidence > COOL_CONFIDENCE) return Component.translatable(RESOURCE + randomDialogue + "s");
         return Component.translatable(RESOURCE + randomDialogue);
+    }
+
+    /** Thanks for reaching a tip reward (1, 2 or 3). Orion, Faust or both talk. */
+    public static DialogueLine prizeDialogue(int prize) {
+        int x = 107 - 5;
+        int y = 136;
+        List<DialogueIcon> icons = switch (prize) {
+            case 2 -> List.of(new DialogueIcon(ICON, x, y, 49, 60));
+            case 3 -> List.of(new DialogueIcon(Orion.ICON, x, y, 49, 60), new DialogueIcon(ICON, x + 15, y, 49, 60));
+            default -> List.of(new DialogueIcon(Orion.ICON, x, y, 49, 60));
+        };
+        return new DialogueLine(
+                Component.translatable("dialogue.faunaandorchestra.ringtails_prize" + prize),
+                icons,
+                prize == 3 ? 10 : 0,
+                DialogueLine.THREE_LINES_SHIFT,
+                DialogueLine.DEFAULT_TEXT_WIDTH
+        );
     }
 
     public BlockPos getTipCasePos() {
