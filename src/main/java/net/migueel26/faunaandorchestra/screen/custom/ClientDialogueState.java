@@ -6,7 +6,9 @@ import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.networking.AdvanceDialogueC2SPayload;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -101,6 +103,8 @@ public final class ClientDialogueState {
         /** Added to the timer for the text, so the advance key can finish writing it early. */
         private int textBoost = 0;
         private boolean advanceRequested = false;
+        /** Lines the whole text takes once wrapped. Measured on the first frame. */
+        private int lineCount = -1;
 
         private ActiveDialogue(int speakerId, DialogueLine line, int index, int count) {
             this.speakerId = speakerId;
@@ -195,6 +199,14 @@ public final class ClientDialogueState {
 
         public int getTextWidth() {
             return line.textWidth();
+        }
+
+        /** Measured on the whole text, so it doesn't move while it is being typed. */
+        public int getLineCount(Font font) {
+            if (lineCount < 0) {
+                lineCount = font.split(FormattedText.of(body, style), line.textWidth()).size();
+            }
+            return lineCount;
         }
 
         public String getBody() {

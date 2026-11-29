@@ -13,10 +13,11 @@ import java.util.List;
 /**
  * What a dialogue box shows: the text (translated on the client) and its layout.
  * A text ending in " #" is followed by an animated laugh.
+ * The client moves the text up on its own when it takes more than two lines;
+ * {@code textYShift} is only an extra, manual offset.
  */
 public record DialogueLine(Component text, List<DialogueIcon> icons, int textXShift, int textYShift, int textWidth) {
     public static final int DEFAULT_TEXT_WIDTH = 160;
-    public static final int THREE_LINES_SHIFT = -5;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DialogueLine> STREAM_CODEC = StreamCodec.composite(
             ComponentSerialization.STREAM_CODEC, DialogueLine::text,
@@ -35,7 +36,7 @@ public record DialogueLine(Component text, List<DialogueIcon> icons, int textXSh
                 text,
                 List.of(new DialogueIcon(talkable.getIcon(), location.getA(), location.getB(), size.getA(), size.getB())),
                 talkable.getTextBoxOffset(),
-                talkable.hasThreeLines() ? THREE_LINES_SHIFT : 0,
+                0,
                 DEFAULT_TEXT_WIDTH - talkable.getTextBoxOffset()
         );
     }

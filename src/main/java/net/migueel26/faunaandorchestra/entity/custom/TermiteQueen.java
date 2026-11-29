@@ -344,11 +344,6 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
         return new Pair<>(107, 136);
     }
 
-    @Override
-    public boolean hasThreeLines() {
-        return true;
-    }
-
     public int getTermiteMoundsDestroyed() {
         return this.entityData.get(TERMITE_MOUNDS_DESTROYED);
     }

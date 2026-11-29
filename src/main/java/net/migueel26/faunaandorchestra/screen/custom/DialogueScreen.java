@@ -29,6 +29,8 @@ public class DialogueScreen {
     public static final int DEFAULT_TEXT_X = 157;
     public static final int DEFAULT_TEXT_WIDTH = DialogueLine.DEFAULT_TEXT_WIDTH;
     public static final int LAUGH_X = 260;
+    // The text moves up this much for every line beyond the second, so it stays centered in the box.
+    public static final int EXTRA_LINE_SHIFT = -5;
     // SCALING
     public static final double M =  30.0/53.0;
     public static final double N = -12810.0/53.0;
@@ -60,7 +62,8 @@ public class DialogueScreen {
         }
 
         int textY = DEFAULT_TEXT_Y + DEFAULT_OFFSET - currOffset + yOffset;
-        guiGraphics.drawWordWrap(minecraft.font, FormattedText.of(typewritify(dialogue.getBody(), textTimer), dialogue.getStyle()), DEFAULT_TEXT_X + dialogue.getTextXShift() + xOffset, textY + dialogue.getTextYShift(), dialogue.getTextWidth(), 0xffffff);
+        int linesShift = Math.max(0, dialogue.getLineCount(minecraft.font) - 2) * EXTRA_LINE_SHIFT;
+        guiGraphics.drawWordWrap(minecraft.font, FormattedText.of(typewritify(dialogue.getBody(), textTimer), dialogue.getStyle()), DEFAULT_TEXT_X + dialogue.getTextXShift() + xOffset, textY + linesShift + dialogue.getTextYShift(), dialogue.getTextWidth(), 0xffffff);
 
         if (dialogue.hasLaugh() && textTimer >= dialogue.getTypingEnd()) {
             String laugh = laughText();

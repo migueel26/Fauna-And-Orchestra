@@ -236,7 +236,7 @@ public class Faust extends TravellingMusician implements GeoEntity {
                 Component.translatable("dialogue.faunaandorchestra.ringtails_prize" + prize),
                 icons,
                 prize == 3 ? 10 : 0,
-                DialogueLine.THREE_LINES_SHIFT,
+                0,
                 DialogueLine.DEFAULT_TEXT_WIDTH
         );
     }

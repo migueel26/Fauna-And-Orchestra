@@ -16,9 +16,6 @@ public interface TalkableEntity {
     default int getTextBoxOffset() {
         return 0;
     }
-    default boolean hasThreeLines() {
-        return false;
-    }
 
     /**
      * Server side. Picks what this entity says to the player, e.g.
