@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom;
 
+import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
@@ -315,14 +316,14 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
     }
 
     @Override
-    public Component chooseDialogue(ServerPlayer player) {
+    public Conversation chooseDialogue(ServerPlayer player) {
         boolean goodMorning = greetedPlayers.greet(player);
         if (hasFoundChildren()) {
-            return Component.translatable(RESOURCE + "2");
+            return Conversation.of(Component.translatable(RESOURCE + "2"));
         } else if (goodMorning) {
-            return Component.translatable(RESOURCE + "0");
+            return Conversation.of(Component.translatable(RESOURCE + "0"));
         }
-        return Component.translatable(RESOURCE + "1");
+        return Conversation.of(Component.translatable(RESOURCE + "1"));
     }
 
     @Override

@@ -3,6 +3,7 @@ package net.migueel26.faunaandorchestra.screen.custom;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.dialogue.DialogueIcon;
 import net.migueel26.faunaandorchestra.dialogue.DialogueLine;
+import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.entity.custom.Orion;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -24,7 +25,7 @@ public class DialogueScreen {
     public static final int BACKGROUND_WIDTH = 223;
     public static final int BACKGROUND_HEIGHT = 40;
     public static final int DEFAULT_TEXT_Y = 172;
-    public static final int TRANSITION_DURATION = 40;
+    public static final int TRANSITION_DURATION = DialogueManager.TRANSITION_LENGTH;
     public static final int DEFAULT_TEXT_X = 157;
     public static final int DEFAULT_TEXT_WIDTH = DialogueLine.DEFAULT_TEXT_WIDTH;
     public static final int LAUGH_X = 260;
@@ -44,7 +45,7 @@ public class DialogueScreen {
         // Interpolated time so the animation stays smooth between ticks
         float time = dialogue.getTime(tracker.getGameTimeDeltaPartialTick(false));
         int timer = (int) time;
-        int currOffset = slideOffset(time);
+        int currOffset = slideOffset(time, dialogue.isFirstLine(), dialogue.isLastLine());
         int xOffset = xOffset(guiGraphics);
         int yOffset = yOffset(guiGraphics);
 
@@ -60,9 +61,9 @@ public class DialogueScreen {
         int textY = DEFAULT_TEXT_Y + DEFAULT_OFFSET - currOffset + yOffset;
         guiGraphics.drawWordWrap(minecraft.font, FormattedText.of(typewritify(dialogue.getBody(), timer), dialogue.getStyle()), DEFAULT_TEXT_X + dialogue.getTextXShift() + xOffset, textY + dialogue.getTextYShift(), dialogue.getTextWidth(), 0xffffff);
 
-        if (dialogue.hasLaugh() && timer >= dialogue.getBody().length() * 2) {
+        if (dialogue.hasLaugh() && timer >= dialogue.getTypingEnd()) {
             String laugh = laughText();
-            int laughTime = timer - dialogue.getBody().length() * 2;
+            int laughTime = timer - dialogue.getTypingEnd();
             String drawLaugh = laughTime < laugh.length() * 20 ? laugh.substring(0, laughTime / 20) : laugh;
             int laughY = (int) Math.round(textY + 9 + Math.sin(laughTime / 5) * 3);
             guiGraphics.drawString(minecraft.font, drawLaugh, LAUGH_X + xOffset, laughY, 0xffffff);
@@ -75,13 +76,14 @@ public class DialogueScreen {
         return Component.translatable(Orion.RESOURCE + "_laugh").getString();
     }
 
-    private static int slideOffset(float time) {
-        if (time <= TRANSITION_DURATION + 1) {
+    /** Only the first line of a conversation slides in, and only the last one slides out. */
+    private static int slideOffset(float time, boolean firstLine, boolean lastLine) {
+        if (firstLine && time <= TRANSITION_DURATION + 1) {
             // Slide in (ease out)
             double progress = clamp01((time - 1) / TRANSITION_DURATION);
             return (int) Math.round(DEFAULT_OFFSET * (1 - Math.pow(1 - progress, 4)));
         }
-        if (time >= ClientDialogueState.HIDE_START) {
+        if (lastLine && time >= ClientDialogueState.HIDE_START) {
             // Slide out (ease in)
             double progress = clamp01((time - ClientDialogueState.HIDE_START) / TRANSITION_DURATION);
             return (int) Math.round(DEFAULT_OFFSET * (1 - Math.pow(progress, 4)));
@@ -102,6 +104,7 @@ public class DialogueScreen {
     }
 
     private static String typewritify(String fullText, int dialogueTimer) {
-        return dialogueTimer < fullText.length() * 2 ? fullText.substring(0, dialogueTimer / 2) : fullText;
+        int steps = ClientDialogueState.STEPS_PER_LETTER;
+        return dialogueTimer < fullText.length() * steps ? fullText.substring(0, Math.max(0, dialogueTimer / steps)) : fullText;
     }
 }

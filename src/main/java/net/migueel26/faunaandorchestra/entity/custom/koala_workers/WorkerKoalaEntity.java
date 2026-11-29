@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom.koala_workers;
 
+import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.entity.ModEntities;
@@ -192,12 +193,12 @@ public class WorkerKoalaEntity extends AgeableMob implements GeoEntity, Talkable
     }
 
     @Override
-    public Component chooseDialogue(ServerPlayer player) {
+    public Conversation chooseDialogue(ServerPlayer player) {
         if (greetedPlayers.greet(player)) {
             // Hi, I'm <koala name>
-            return Component.translatable(RESOURCE + "0", this.getName());
+            return Conversation.of(Component.translatable(RESOURCE + "0", this.getName()));
         }
-        return Component.translatable(RESOURCE + "1");
+        return Conversation.of(Component.translatable(RESOURCE + "1"));
     }
 
     public EntityType<? extends AbstractKoalaWorker> getKoala(ItemStack stack) {

@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom.jazzy_dammys;
 
+import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.entity.custom.TravellingMusician;
 import net.migueel26.faunaandorchestra.entity.goals.JazzyDammysRunAwayGoal;
@@ -79,8 +80,8 @@ public class Denise extends TravellingMusician implements GeoEntity {
     }
 
     @Override
-    public Component chooseDialogue(ServerPlayer player) {
-        return Component.translatable(RESOURCE + "0");
+    public Conversation chooseDialogue(ServerPlayer player) {
+        return Conversation.of(Component.translatable(RESOURCE + "0"));
     }
 
     public DanB getDanB() {

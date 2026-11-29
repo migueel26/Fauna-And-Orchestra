@@ -12,13 +12,15 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Client-side holder of the dialogue currently on screen.
+ * Client-side holder of the dialogue line currently on screen.
  * The server decides what is said and when (see {@link DialogueManager}); this only animates it,
  * once per client tick.
  */
 public final class ClientDialogueState {
-    public static final int HIDE_START = DialogueManager.ANIMATION_LENGTH - DialogueScreen.TRANSITION_DURATION;
+    public static final int HIDE_START = DialogueManager.HIDE_START;
     public static final int END_TIME = DialogueManager.ANIMATION_LENGTH;
+    /** Animation steps per letter while typing. */
+    public static final int STEPS_PER_LETTER = 2;
 
     private static final String LAUGH_MARK = "#";
 
@@ -33,12 +35,12 @@ public final class ClientDialogueState {
         return current;
     }
 
-    /** Sent by the server. Replaces whatever is on screen. */
-    public static void start(int speakerId, DialogueLine line) {
-        current = new ActiveDialogue(speakerId, line);
+    /** Sent by the server: line {@code index} of a conversation with {@code count} lines. Replaces whatever is on screen. */
+    public static void start(int speakerId, DialogueLine line, int index, int count) {
+        current = new ActiveDialogue(speakerId, line, index, count);
     }
 
-    /** Sent by the server when a dialogue ends early. */
+    /** Sent by the server when a conversation ends early. */
     public static void end(int speakerId) {
         if (current != null && current.speakerId == speakerId) {
             current = null;
@@ -67,14 +69,18 @@ public final class ClientDialogueState {
     public static final class ActiveDialogue {
         private final int speakerId;
         private final DialogueLine line;
+        private final int index;
+        private final int count;
         private final String body;
         private final Style style;
         private final boolean laugh;
         private int timer = 1;
 
-        private ActiveDialogue(int speakerId, DialogueLine line) {
+        private ActiveDialogue(int speakerId, DialogueLine line, int index, int count) {
             this.speakerId = speakerId;
             this.line = line;
+            this.index = index;
+            this.count = count;
             this.style = line.text().getStyle();
 
             // A trailing "#" means the speaker laughs (animated) after the text
@@ -91,12 +97,16 @@ public final class ClientDialogueState {
         void tick(LocalPlayer player) {
             int previous = timer;
             this.timer += DialogueManager.ANIMATION_SPEED;
+            if (!isLastLine()) {
+                // Stays up until the server sends the next line
+                this.timer = Math.min(timer, HIDE_START - 1);
+            }
             playSounds(player, previous);
         }
 
         private void playSounds(LocalPlayer player, int previous) {
-            int typingEnd = body.length() * 2;
-            if (previous < typingEnd) {
+            int typingEnd = getTypingEnd();
+            if (previous < typingEnd && timer > previous) {
                 player.playSound(ModSounds.DIALOGUE.get(), 0.5F, player.getRandom().nextFloat());
             }
             if (laugh && timer >= typingEnd) {
@@ -108,6 +118,20 @@ public final class ClientDialogueState {
                     player.playSound(ModSounds.DIALOGUE.get(), 0.5F, player.getRandom().nextFloat());
                 }
             }
+        }
+
+        public int getTypingEnd() {
+            return body.length() * STEPS_PER_LETTER;
+        }
+
+        /** The box slides in only with the first line of a conversation. */
+        public boolean isFirstLine() {
+            return index == 0;
+        }
+
+        /** The box slides out only after the last line of a conversation. */
+        public boolean isLastLine() {
+            return index == count - 1;
         }
 
         public int getSpeakerId() {
@@ -145,7 +169,8 @@ public final class ClientDialogueState {
 
         /** Timer between ticks, in animation steps. */
         public float getTime(float partialTick) {
-            return timer + partialTick * DialogueManager.ANIMATION_SPEED;
+            float time = timer + partialTick * DialogueManager.ANIMATION_SPEED;
+            return isLastLine() ? time : Math.min(time, HIDE_START - 1);
         }
 
         public int getTimer() {

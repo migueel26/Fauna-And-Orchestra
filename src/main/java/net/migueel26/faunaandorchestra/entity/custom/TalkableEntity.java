@@ -1,8 +1,7 @@
 package net.migueel26.faunaandorchestra.entity.custom;
 
-import net.migueel26.faunaandorchestra.dialogue.DialogueLine;
+import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -22,17 +21,17 @@ public interface TalkableEntity {
     }
 
     /**
-     * Server side. Picks what this entity says to the player.
-     * End the text with " #" for an animated laugh.
+     * Server side. Picks what this entity says to the player, e.g.
+     * {@code Conversation.of(Component.translatable(RESOURCE + "0"))}.
+     * End a line with " #" for an animated laugh.
      */
-    Component chooseDialogue(ServerPlayer player);
+    Conversation chooseDialogue(ServerPlayer player);
 
-    /** Server side. Starts a dialogue unless the player is already talking to this entity. */
+    /** Server side. Starts a conversation unless the player is already talking to this entity. */
     default boolean talkTo(ServerPlayer player) {
-        Entity self = (Entity) this;
-        if (DialogueManager.isTalking(player, self)) return false;
+        if (DialogueManager.isTalking(player, (Entity) this)) return false;
 
-        DialogueManager.start(player, self, DialogueLine.of(this, chooseDialogue(player)));
+        DialogueManager.talk(player, this);
         return true;
     }
 

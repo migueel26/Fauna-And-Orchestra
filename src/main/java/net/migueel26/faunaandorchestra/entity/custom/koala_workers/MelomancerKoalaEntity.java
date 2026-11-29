@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom.koala_workers;
 
+import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.block.ModBlocks;
 import net.migueel26.faunaandorchestra.block.custom.MelomancyCauldronBlock;
@@ -561,20 +562,20 @@ public class MelomancerKoalaEntity extends AbstractKoalaWorker {
     }
 
     @Override
-    public Component chooseDialogue(ServerPlayer player) {
+    public Conversation chooseDialogue(ServerPlayer player) {
         boolean goodMorning = greetedPlayers.greet(player);
         if (isInLunchBreak()) {
             if (goodMorning) {
                 // Hey boss
-                return Component.translatable(RESOURCE + "2");
+                return Conversation.of(Component.translatable(RESOURCE + "2"));
             }
-            return Component.translatable(RESOURCE + random.nextIntBetweenInclusive(3, 20));
+            return Conversation.of(Component.translatable(RESOURCE + random.nextIntBetweenInclusive(3, 20)));
         } else if (isMixing()) {
             // I'm working, don't bother me
-            return Component.translatable(RESOURCE + "1");
+            return Conversation.of(Component.translatable(RESOURCE + "1"));
         }
         // Guide me to the table
-        return Component.translatable(RESOURCE + "0");
+        return Conversation.of(Component.translatable(RESOURCE + "0"));
     }
 
     @Override

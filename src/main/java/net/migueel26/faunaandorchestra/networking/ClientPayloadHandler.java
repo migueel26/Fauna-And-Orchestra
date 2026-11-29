@@ -198,7 +198,7 @@ public class ClientPayloadHandler {
     }
 
     public static void handleStartDialogueOnNetwork(StartDialogueS2CPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> ClientDialogueState.start(payload.speakerId(), payload.line()));
+        context.enqueueWork(() -> ClientDialogueState.start(payload.speakerId(), payload.line(), payload.index(), payload.count()));
     }
 
     public static void handleEndDialogueOnNetwork(EndDialogueS2CPayload payload, IPayloadContext context) {

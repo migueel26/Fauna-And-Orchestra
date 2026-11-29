@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom;
 
+import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
 import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
@@ -100,21 +101,21 @@ public class Orion extends TravellingMusician implements GeoEntity {
     }
 
     @Override
-    public Component chooseDialogue(ServerPlayer player) {
+    public Conversation chooseDialogue(ServerPlayer player) {
         // " #" at the end is an animated laugh
         boolean goodMorning = greetedPlayers.greet(player);
         if (confidence == -1) {
-            return Component.translatable(RESOURCE + "2", player.getDisplayName());
+            return Conversation.of(Component.translatable(RESOURCE + "2", player.getDisplayName()));
         } else if (confidence == 0 && goodMorning) {
-            return Component.translatable(RESOURCE + "0");
+            return Conversation.of(Component.translatable(RESOURCE + "0"));
         } else if (confidence > 0 && confidence <= COOL_CONFIDENCE && goodMorning) {
-            return Component.translatable(RESOURCE + "1");
+            return Conversation.of(Component.translatable(RESOURCE + "1"));
         } else if (confidence > COOL_CONFIDENCE && goodMorning) {
-            return Component.translatable(RESOURCE + "1s", player.getDisplayName());
+            return Conversation.of(Component.translatable(RESOURCE + "1s", player.getDisplayName()));
         }
 
         int randomDialogue = random.nextInt(3, 20);
-        if (randomDialogue >= 16 && confidence > COOL_CONFIDENCE) return Component.translatable(RESOURCE + randomDialogue + "s");
-        return Component.translatable(RESOURCE + randomDialogue);
+        if (randomDialogue >= 16 && confidence > COOL_CONFIDENCE) return Conversation.of(Component.translatable(RESOURCE + randomDialogue + "s"));
+        return Conversation.of(Component.translatable(RESOURCE + randomDialogue));
     }
 }

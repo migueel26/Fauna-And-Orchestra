@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom.village_trotters;
 
+import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.entity.custom.TravellingMusician;
 import net.migueel26.faunaandorchestra.entity.custom.jazzy_dammys.DanB;
@@ -119,8 +120,8 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
     }
 
     @Override
-    public Component chooseDialogue(ServerPlayer player) {
-        return Component.empty();
+    public Conversation chooseDialogue(ServerPlayer player) {
+        return Conversation.of(Component.empty());
     }
 
     @Override

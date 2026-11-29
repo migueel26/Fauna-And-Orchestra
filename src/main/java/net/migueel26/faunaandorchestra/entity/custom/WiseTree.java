@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom;
 
+import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.minecraft.network.chat.MutableComponent;
 import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.minecraft.server.level.ServerPlayer;
@@ -316,14 +317,14 @@ public class WiseTree extends TamableAnimal implements GeoEntity, TalkableEntity
     }
 
     @Override
-    public Component chooseDialogue(ServerPlayer player) {
+    public Conversation chooseDialogue(ServerPlayer player) {
         boolean goodMorning = greetedPlayers.greet(player);
         MutableComponent dialogue = goodMorning
                 ? Component.translatable(RESOURCE + "0")
                 : Component.translatable(RESOURCE + random.nextInt(1, 21));
         // Only its owner can understand it
         if (getOwner() == null || !getOwner().is(player)) dialogue = dialogue.withStyle(ChatFormatting.OBFUSCATED);
-        return dialogue;
+        return Conversation.of(dialogue);
     }
 
     public void setWet() {
