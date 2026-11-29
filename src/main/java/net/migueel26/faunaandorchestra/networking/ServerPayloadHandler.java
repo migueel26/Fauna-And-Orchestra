@@ -4,6 +4,7 @@ import net.migueel26.faunaandorchestra.block.ModBlocks;
 import net.migueel26.faunaandorchestra.block.entity.MailboxBlockEntity;
 import net.migueel26.faunaandorchestra.block.entity.TipCaseBlockEntity;
 import net.migueel26.faunaandorchestra.component.ModDataComponents;
+import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.entity.custom.ConductorEntity;
 import net.migueel26.faunaandorchestra.entity.custom.koala_workers.TailorKoalaEntity;
 import net.migueel26.faunaandorchestra.screen.custom.LetterAndQuillMenu;
@@ -26,6 +27,14 @@ import java.util.UUID;
 public class ServerPayloadHandler {
     public static void handleEmpty(CustomPacketPayload payload, IPayloadContext iPayloadContext) {
 
+    }
+
+    public static void handleAdvanceDialogueOnNetwork(AdvanceDialogueC2SPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer serverPlayer) {
+                DialogueManager.advance(serverPlayer, payload.speakerId());
+            }
+        });
     }
 
     public static void handleRestartOrchestraOnNetwork(RestartOrchestraMusicC2SPayload payload, IPayloadContext context) {

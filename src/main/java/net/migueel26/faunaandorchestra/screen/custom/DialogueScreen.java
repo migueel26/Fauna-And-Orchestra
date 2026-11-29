@@ -44,7 +44,8 @@ public class DialogueScreen {
         Minecraft minecraft = Minecraft.getInstance();
         // Interpolated time so the animation stays smooth between ticks
         float time = dialogue.getTime(tracker.getGameTimeDeltaPartialTick(false));
-        int timer = (int) time;
+        // The text has its own timer: the advance key can finish writing it early
+        int textTimer = (int) time + dialogue.getTextTimer() - dialogue.getTimer();
         int currOffset = slideOffset(time, dialogue.isFirstLine(), dialogue.isLastLine());
         int xOffset = xOffset(guiGraphics);
         int yOffset = yOffset(guiGraphics);
@@ -59,11 +60,11 @@ public class DialogueScreen {
         }
 
         int textY = DEFAULT_TEXT_Y + DEFAULT_OFFSET - currOffset + yOffset;
-        guiGraphics.drawWordWrap(minecraft.font, FormattedText.of(typewritify(dialogue.getBody(), timer), dialogue.getStyle()), DEFAULT_TEXT_X + dialogue.getTextXShift() + xOffset, textY + dialogue.getTextYShift(), dialogue.getTextWidth(), 0xffffff);
+        guiGraphics.drawWordWrap(minecraft.font, FormattedText.of(typewritify(dialogue.getBody(), textTimer), dialogue.getStyle()), DEFAULT_TEXT_X + dialogue.getTextXShift() + xOffset, textY + dialogue.getTextYShift(), dialogue.getTextWidth(), 0xffffff);
 
-        if (dialogue.hasLaugh() && timer >= dialogue.getTypingEnd()) {
+        if (dialogue.hasLaugh() && textTimer >= dialogue.getTypingEnd()) {
             String laugh = laughText();
-            int laughTime = timer - dialogue.getTypingEnd();
+            int laughTime = textTimer - dialogue.getTypingEnd();
             String drawLaugh = laughTime < laugh.length() * 20 ? laugh.substring(0, laughTime / 20) : laugh;
             int laughY = (int) Math.round(textY + 9 + Math.sin(laughTime / 5) * 3);
             guiGraphics.drawString(minecraft.font, drawLaugh, LAUGH_X + xOffset, laughY, 0xffffff);

@@ -101,6 +101,19 @@ public final class DialogueManager {
         return SESSIONS.containsKey(player.getUUID());
     }
 
+    /** The player pressed the advance key with the line fully written. */
+    public static void advance(ServerPlayer player, int speakerId) {
+        Session session = SESSIONS.get(player.getUUID());
+        if (session == null || session.speakerId() != speakerId) return;
+
+        if (session.isLastLine()) {
+            // The client is already sliding the box out
+            SESSIONS.remove(player.getUUID());
+        } else {
+            showLine(player, session, session.index + 1);
+        }
+    }
+
     /** Ends the player's conversation early and hides it. */
     public static void end(ServerPlayer player) {
         Session session = SESSIONS.remove(player.getUUID());

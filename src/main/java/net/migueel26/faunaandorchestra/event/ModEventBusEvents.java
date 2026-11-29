@@ -154,6 +154,11 @@ public class ModEventBusEvents {
                 MailbirdFlyAwayC2SPayload.STREAM_CODEC,
                 (payload, context) -> ServerPayloadHandler.handleMailbirdFlyAwayOnNetwork(payload, context)
         );
+        registrar.playToServer(
+                AdvanceDialogueC2SPayload.TYPE,
+                AdvanceDialogueC2SPayload.STREAM_CODEC,
+                (payload, context) -> ServerPayloadHandler.handleAdvanceDialogueOnNetwork(payload, context)
+        );
         registrar.playToClient(
                 StartOrchestraMusicS2CPayload.TYPE,
                 StartOrchestraMusicS2CPayload.STREAM_CODEC,

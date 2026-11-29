@@ -3,10 +3,12 @@ package net.migueel26.faunaandorchestra.screen.custom;
 import net.migueel26.faunaandorchestra.dialogue.DialogueIcon;
 import net.migueel26.faunaandorchestra.dialogue.DialogueLine;
 import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
+import net.migueel26.faunaandorchestra.networking.AdvanceDialogueC2SPayload;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Style;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -51,6 +53,26 @@ public final class ClientDialogueState {
         current = null;
     }
 
+    /**
+     * The advance key: the first press writes the whole line at once,
+     * the next one moves on to the next line (or closes the box on the last one).
+     */
+    public static void onAdvancePressed() {
+        ActiveDialogue dialogue = current;
+        if (dialogue == null || dialogue.advanceRequested) return;
+
+        if (!dialogue.isTextComplete()) {
+            dialogue.revealText();
+            return;
+        }
+
+        dialogue.advanceRequested = true;
+        if (dialogue.isLastLine()) {
+            dialogue.startHiding();
+        }
+        PacketDistributor.sendToServer(new AdvanceDialogueC2SPayload(dialogue.speakerId));
+    }
+
     public static void tick(Minecraft minecraft) {
         LocalPlayer player = minecraft.player;
         if (player == null || minecraft.level == null) {
@@ -74,7 +96,11 @@ public final class ClientDialogueState {
         private final String body;
         private final Style style;
         private final boolean laugh;
+        /** Animation steps: drives the slide in / out. */
         private int timer = 1;
+        /** Added to the timer for the text, so the advance key can finish writing it early. */
+        private int textBoost = 0;
+        private boolean advanceRequested = false;
 
         private ActiveDialogue(int speakerId, DialogueLine line, int index, int count) {
             this.speakerId = speakerId;
@@ -95,23 +121,24 @@ public final class ClientDialogueState {
         }
 
         void tick(LocalPlayer player) {
-            int previous = timer;
+            int previousText = getTextTimer();
             this.timer += DialogueManager.ANIMATION_SPEED;
             if (!isLastLine()) {
                 // Stays up until the server sends the next line
                 this.timer = Math.min(timer, HIDE_START - 1);
             }
-            playSounds(player, previous);
+            playSounds(player, previousText);
         }
 
-        private void playSounds(LocalPlayer player, int previous) {
+        private void playSounds(LocalPlayer player, int previousText) {
+            int textTimer = getTextTimer();
             int typingEnd = getTypingEnd();
-            if (previous < typingEnd && timer > previous) {
+            if (previousText < typingEnd && textTimer > previousText) {
                 player.playSound(ModSounds.DIALOGUE.get(), 0.5F, player.getRandom().nextFloat());
             }
-            if (laugh && timer >= typingEnd) {
-                int laughTime = timer - typingEnd;
-                int previousLaughTime = previous - typingEnd;
+            if (laugh && textTimer >= typingEnd) {
+                int laughTime = textTimer - typingEnd;
+                int previousLaughTime = previousText - typingEnd;
                 // Once per step of 20, even if the timer jumps over the exact value
                 boolean newLetter = previousLaughTime < 0 || laughTime / 20 != previousLaughTime / 20;
                 if (newLetter && laughTime / 20 <= DialogueScreen.laughText().length()) {
@@ -120,8 +147,24 @@ public final class ClientDialogueState {
             }
         }
 
+        boolean isTextComplete() {
+            return getTextTimer() >= getTypingEnd();
+        }
+
+        void revealText() {
+            this.textBoost = Math.max(textBoost, getTypingEnd() - timer);
+        }
+
+        void startHiding() {
+            this.timer = Math.max(timer, HIDE_START);
+        }
+
         public int getTypingEnd() {
             return body.length() * STEPS_PER_LETTER;
+        }
+
+        public int getTextTimer() {
+            return timer + textBoost;
         }
 
         /** The box slides in only with the first line of a conversation. */
