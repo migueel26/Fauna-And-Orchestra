@@ -73,6 +73,7 @@ public class DialogueScreen {
         guiGraphics.pose().popPose();
     }
 
+    // Reminder to change the laugh text in the future if needed per entity
     public static String laughText() {
         return Component.translatable(Orion.RESOURCE + "_laugh").getString();
     }
@@ -81,19 +82,15 @@ public class DialogueScreen {
     private static int slideOffset(float time, boolean firstLine, boolean lastLine) {
         if (firstLine && time <= TRANSITION_DURATION + 1) {
             // Slide in (ease out)
-            double progress = clamp01((time - 1) / TRANSITION_DURATION);
+            double progress = Math.clamp((time - 1) / TRANSITION_DURATION, 0.0, 1.0);
             return (int) Math.round(DEFAULT_OFFSET * (1 - Math.pow(1 - progress, 4)));
         }
         if (lastLine && time >= ClientDialogueState.HIDE_START) {
             // Slide out (ease in)
-            double progress = clamp01((time - ClientDialogueState.HIDE_START) / TRANSITION_DURATION);
+            double progress = Math.clamp((time - ClientDialogueState.HIDE_START) / TRANSITION_DURATION, 0.0, 1.0);
             return (int) Math.round(DEFAULT_OFFSET * (1 - Math.pow(progress, 4)));
         }
         return DEFAULT_OFFSET;
-    }
-
-    private static double clamp01(double value) {
-        return Math.max(0.0, Math.min(1.0, value));
     }
 
     private static int xOffset(GuiGraphics guiGraphics) {

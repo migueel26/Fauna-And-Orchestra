@@ -155,7 +155,6 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
             this.playSound(SoundEvents.ROOTED_DIRT_BREAK, 1.0F, 1.0F + (random.nextFloat() - 0.5f));
         }
 
-        ModAdvancements.TERMITE_QUEST.get().trigger(serverPlayer);
         talkTo(serverPlayer);
         return InteractionResult.SUCCESS;
     }
@@ -317,6 +316,9 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
 
     @Override
     public Conversation chooseDialogue(ServerPlayer player) {
+        // Also when she greets on her own: hearing her is enough to start the quest
+        ModAdvancements.TERMITE_QUEST.get().trigger(player);
+
         boolean goodMorning = greetedPlayers.greet(player);
         if (hasFoundChildren()) {
             return Conversation.of(Component.translatable(RESOURCE + "2"));
@@ -324,6 +326,12 @@ public class TermiteQueen extends AgeableMob implements TalkableEntity, GeoEntit
             return Conversation.of(Component.translatable(RESOURCE + "0"));
         }
         return Conversation.of(Component.translatable(RESOURCE + "1"));
+    }
+
+    @Override
+    public boolean greetWhenNearby(ServerPlayer player) {
+        // The reward and its dialogue are only given when clicking her
+        return !hasFoundChildren() && !greetedPlayers.hasGreeted(player);
     }
 
     @Override

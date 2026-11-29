@@ -6,6 +6,8 @@ import net.migueel26.faunaandorchestra.networking.StartDialogueS2CPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,18 +33,27 @@ public final class DialogueManager {
     public static final double MAX_DISTANCE = 16.0;
     public static final int NO_SPEAKER = -1;
 
+    // GREETINGS (entities that talk on their own when a player comes close, see TalkableEntity#greetWhenNearby)
+    public static final double GREETING_RANGE = 6.0;
+    /** Ticks after an automatic greeting before another one can start, so greetings don't chain. */
+    public static final int GREETING_COOLDOWN = 3 * 20;
+    private static final int GREETING_CHECK_INTERVAL = 10;
+
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final Map<UUID, Integer> NEXT_GREETING_TICK = new HashMap<>();
 
     private static final class Session {
         @Nullable
         private final Entity speaker;
         private final List<DialogueLine> lines;
+        private final boolean automatic;
         private int index;
         private int lineEndTick;
 
-        private Session(@Nullable Entity speaker, List<DialogueLine> lines) {
+        private Session(@Nullable Entity speaker, List<DialogueLine> lines, boolean automatic) {
             this.speaker = speaker;
             this.lines = lines;
+            this.automatic = automatic;
         }
 
         int speakerId() {
@@ -64,24 +75,30 @@ public final class DialogueManager {
     }
 
     /** The entity talks to the player: picks its conversation and shows it. */
-    public static void talk(ServerPlayer player, TalkableEntity talkable) {
+    public static void talk(ServerPlayer player, TalkableEntity talkable, boolean automatic) {
         List<DialogueLine> lines = talkable.chooseDialogue(player).lines().stream()
                 .map(text -> DialogueLine.of(talkable, text))
                 .toList();
-        start(player, (Entity) talkable, lines);
+        start(player, (Entity) talkable, lines, automatic);
     }
 
     /** Shows a single line with a custom layout (e.g. the Ringtails' prize). */
     public static void start(ServerPlayer player, @Nullable Entity speaker, DialogueLine line) {
-        start(player, speaker, List.of(line));
+        start(player, speaker, List.of(line), false);
     }
 
     /** Shows the lines to the player, replacing whatever they were reading. */
-    public static void start(ServerPlayer player, @Nullable Entity speaker, List<DialogueLine> lines) {
+    public static void start(ServerPlayer player, @Nullable Entity speaker, List<DialogueLine> lines, boolean automatic) {
         if (lines.isEmpty()) return;
 
-        Session session = new Session(speaker, lines);
+        // Replace whatever the player was reading
+        removeSession(player);
+
+        // Start a new session
+        Session session = new Session(speaker, lines, automatic);
         SESSIONS.put(player.getUUID(), session);
+
+        // Dialogues can now have multiple lines, so show first one
         showLine(player, session, 0);
     }
 
@@ -103,12 +120,13 @@ public final class DialogueManager {
 
     /** The player pressed the advance key with the line fully written. */
     public static void advance(ServerPlayer player, int speakerId) {
+        // Now the Enter key (configurable) can close the dialogue or advance to the next line
         Session session = SESSIONS.get(player.getUUID());
         if (session == null || session.speakerId() != speakerId) return;
 
         if (session.isLastLine()) {
             // The client is already sliding the box out
-            SESSIONS.remove(player.getUUID());
+            removeSession(player);
         } else {
             showLine(player, session, session.index + 1);
         }
@@ -116,7 +134,7 @@ public final class DialogueManager {
 
     /** Ends the player's conversation early and hides it. */
     public static void end(ServerPlayer player) {
-        Session session = SESSIONS.remove(player.getUUID());
+        Session session = removeSession(player);
         if (session != null) {
             PacketDistributor.sendToPlayer(player, new EndDialogueS2CPayload(session.speakerId()));
         }
@@ -134,17 +152,26 @@ public final class DialogueManager {
                 iterator.remove();
                 ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
                 if (player != null) {
+                    onSessionRemoved(player, entry.getValue());
                     PacketDistributor.sendToPlayer(player, new EndDialogueS2CPayload(speaker.getId()));
                 }
             }
         }
     }
 
+    /** Called every {@link net.neoforged.neoforge.event.tick.PlayerTickEvent PlayerTickEvent}.
+     * The logic of the dialogue system lies here. */
     public static void tick(ServerPlayer player) {
         Session session = SESSIONS.get(player.getUUID());
-        if (session == null) return;
+        if (session == null) {
+            // Players can be greeted when approaching certain NPCs
+            tryGreet(player);
+            return;
+        }
 
         Entity speaker = session.speaker;
+
+        // We end the conversation if the player and the NPC are too far apart
         if (speaker != null && (!speaker.isAlive()
                 || speaker.level() != player.level()
                 || speaker.distanceToSqr(player) > MAX_DISTANCE * MAX_DISTANCE)) {
@@ -155,18 +182,57 @@ public final class DialogueManager {
         if (player.server.getTickCount() >= session.lineEndTick) {
             if (session.isLastLine()) {
                 // The client hides it on its own when the time is up
-                SESSIONS.remove(player.getUUID());
+                removeSession(player);
             } else {
                 showLine(player, session, session.index + 1);
             }
         }
     }
 
+    /** The nearest entity that wants to greet the player (in range and in sight) starts talking. */
+    private static void tryGreet(ServerPlayer player) {
+        if (player.tickCount % GREETING_CHECK_INTERVAL != 0 || player.isSpectator()) return;
+        if (player.server.getTickCount() < NEXT_GREETING_TICK.getOrDefault(player.getUUID(), 0)) return;
+
+        AABB area = player.getBoundingBox().inflate(GREETING_RANGE);
+        Entity nearest = null;
+        double nearestDistance = GREETING_RANGE * GREETING_RANGE;
+
+        for (Entity entity : player.serverLevel().getEntities(player, area, entity -> entity instanceof TalkableEntity && entity.isAlive())) {
+            double distance = entity.distanceToSqr(player);
+            if (distance > nearestDistance) continue;
+            if (!((TalkableEntity) entity).greetWhenNearby(player)) continue;
+            if (!(entity instanceof LivingEntity)) continue;
+
+            nearest = entity;
+            nearestDistance = distance;
+        }
+
+        if (nearest != null) {
+            talk(player, (TalkableEntity) nearest, true);
+        }
+    }
+
+    @Nullable
+    private static Session removeSession(ServerPlayer player) {
+        Session session = SESSIONS.remove(player.getUUID());
+        if (session != null) onSessionRemoved(player, session);
+        return session;
+    }
+
+    private static void onSessionRemoved(ServerPlayer player, Session session) {
+        if (session.automatic) {
+            NEXT_GREETING_TICK.put(player.getUUID(), player.server.getTickCount() + GREETING_COOLDOWN);
+        }
+    }
+
     public static void remove(ServerPlayer player) {
         SESSIONS.remove(player.getUUID());
+        NEXT_GREETING_TICK.remove(player.getUUID());
     }
 
     public static void clear() {
         SESSIONS.clear();
+        NEXT_GREETING_TICK.clear();
     }
 }

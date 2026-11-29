@@ -18,6 +18,10 @@ public class GreetedPlayers {
         return greeted.add(player.getUUID());
     }
 
+    public boolean hasGreeted(Player player) {
+        return greeted.contains(player.getUUID());
+    }
+
     /** Every player gets the greeting again (e.g. at the start of the koalas' lunch break). */
     public void reset() {
         greeted.clear();

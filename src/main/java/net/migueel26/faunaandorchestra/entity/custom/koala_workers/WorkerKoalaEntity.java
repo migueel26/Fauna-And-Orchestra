@@ -201,6 +201,12 @@ public class WorkerKoalaEntity extends AgeableMob implements GeoEntity, Talkable
         return Conversation.of(Component.translatable(RESOURCE + "1"));
     }
 
+    @Override
+    public boolean greetWhenNearby(ServerPlayer player) {
+        // It introduces itself once
+        return !greetedPlayers.hasGreeted(player);
+    }
+
     public EntityType<? extends AbstractKoalaWorker> getKoala(ItemStack stack) {
         if (stack.is(ModItems.SEWING_KIT)) {
             return ModEntities.TAILOR_KOALA.get();

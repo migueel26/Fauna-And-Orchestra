@@ -27,11 +27,19 @@ public interface TalkableEntity {
      */
     Conversation chooseDialogue(ServerPlayer player);
 
+    /**
+     * Server side. Whether this entity talks on its own when the player comes close
+     * (see {@link DialogueManager#GREETING_RANGE}). Clicking still works as usual.
+     */
+    default boolean greetWhenNearby(ServerPlayer player) {
+        return false;
+    }
+
     /** Server side. Starts a conversation unless the player is already talking to this entity. */
     default boolean talkTo(ServerPlayer player) {
         if (DialogueManager.isTalking(player, (Entity) this)) return false;
 
-        DialogueManager.talk(player, this);
+        DialogueManager.talk(player, this, false);
         return true;
     }
 
