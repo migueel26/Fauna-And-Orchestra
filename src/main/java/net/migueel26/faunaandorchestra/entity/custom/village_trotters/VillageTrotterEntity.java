@@ -2,12 +2,19 @@ package net.migueel26.faunaandorchestra.entity.custom.village_trotters;
 
 import net.migueel26.faunaandorchestra.entity.ModEntities;
 import net.migueel26.faunaandorchestra.entity.custom.variants.ButterflyVariant;
+import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.mixins.client.accessors.ClientLevelAccessor;
+import net.migueel26.faunaandorchestra.particles.ModParticleTypes;
+import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -15,6 +22,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoAnimatable;
@@ -34,12 +42,17 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     protected static final EntityDataAccessor<Boolean> IS_QUEST_FINISHED = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDataAccessor<Integer> VILLAGE_TROTTER_TYPE = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.INT);
     protected static final EntityDataAccessor<Boolean> MOVABLE = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.BOOLEAN);
+    // The penguin is the only one that can be given a flute, so it has to be tracked
+    protected static final EntityDataAccessor<Boolean> HAS_INSTRUMENT = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.BOOLEAN);
 
     // ANIMATION
     protected static final RawAnimation IDLE = RawAnimation.begin().thenPlay("idle_instrument");
     protected static final RawAnimation PLAYING = RawAnimation.begin().thenPlay("playing");
+    protected static final RawAnimation IDLE_PENGUIN = RawAnimation.begin().thenPlay("idle");
+    protected static final RawAnimation WAVE = RawAnimation.begin().thenPlay("wave");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
-    protected final AnimationController<VillageTrotterEntity> controller = new AnimationController<>(this, "village_trotter_controller", 5, this::musicianState);
+    protected final AnimationController<VillageTrotterEntity> controller = new AnimationController<>(this, "village_trotter_controller", 5, this::musicianState)
+            .triggerableAnim("wave", WAVE);
 
     public VillageTrotterEntity(EntityType<? extends AgeableMob> entityType, Level level) {
         super(entityType, level);
@@ -51,12 +64,15 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
         builder.define(CORNELIUS_UUID, Optional.empty());
         builder.define(IS_QUEST_FINISHED, false);
         builder.define(VILLAGE_TROTTER_TYPE, 0);
+        builder.define(HAS_INSTRUMENT, true);
         builder.define(MOVABLE, false);
     }
 
     private <E extends GeoAnimatable> PlayState musicianState(AnimationState<E> state) {
         if (this.isQuestFinished()) {
             state.getController().setAnimation(PLAYING);
+        } else if (this.isPenguin() && !this.hasInstrument()) {
+            state.getController().setAnimation(IDLE_PENGUIN);
         } else {
             state.getController().setAnimation(IDLE);
         }
@@ -69,7 +85,7 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
             case MANTIS -> EntityDimensions.scalable(1.0F, 2.25F);
             case PENGUIN -> EntityDimensions.scalable(0.75F, 1.0F);
             case RED_PANDA -> EntityDimensions.scalable(0.75F, 1.0F);
-            case MACAW -> EntityDimensions.scalable(1.5F, 2.75F);
+            case MACAW -> EntityDimensions.scalable(1.0F, 2.75F);
         };
     }
 
@@ -112,6 +128,42 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
         compound.putBoolean("Movable", this.entityData.get(MOVABLE));
     }
 
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (this.isPenguin()) {
+            this.getLookControl().setLookAt(player);
+
+            if (getCorneliusUUID() != null && getCornelius().getVillageTrotterQuestPhase() == Cornelius.VillageTrotterQuestPhase.STARTED) {
+                if (player.getMainHandItem().is(ModItems.FLUTE.get())) {
+                    if (!level().isClientSide()) {
+                        // Take the flute from the player
+                        player.getMainHandItem().shrink(1);
+
+                        // Update Cornelius
+                        getCornelius().setVillageTrotterQuestPhase(Cornelius.VillageTrotterQuestPhase.FLUTE_GIVEN);
+                        getCornelius().talkTo((ServerPlayer) player);
+
+                        // Update instrument and animate
+                        setHasInstrument(true);
+                        this.wave();
+
+                        this.level().playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.TWINKLE.get(), this.getSoundSource(), 1.0F, 1.0F);
+                        ((ServerLevel) level()).sendParticles(ModParticleTypes.STAR.get(),
+                                getX(), getY()+0.45, getZ(),
+                                10, 0.1f, 0.1f, 0.1f, 0.025f);
+                    }
+                    return InteractionResult.SUCCESS;
+                } else {
+                    if (!level().isClientSide()) {
+                        player.displayClientMessage(Component.translatable("text.faunaandorchestra.need_flute"), true);
+                    }
+                    return InteractionResult.SUCCESS;
+                }
+            }
+        }
+        return super.mobInteract(player, hand);
+    }
+
     public static AttributeSupplier.Builder createMusicianAttributes() {
         return Animal.createLivingAttributes()
                 .add(Attributes.MAX_HEALTH, 1000d)
@@ -139,6 +191,12 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     @Override
     public boolean canBeLeashed() {
         return false;
+    }
+
+    public void wave() {
+        if (this.isPenguin()) {
+            triggerAnim("village_trotter_controller", "wave");
+        }
     }
 
     @Override
@@ -178,8 +236,22 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
         return VillageTrotter.byId(this.entityData.get(VILLAGE_TROTTER_TYPE));
     }
 
+    public boolean isPenguin() {
+        return getVillageTrotterType() == VillageTrotter.PENGUIN;
+    }
+
     public void setVillageTrotterType(VillageTrotter villageTrotterType) {
         setVillageTrotterType(villageTrotterType.getId());
+
+        setHasInstrument(villageTrotterType != VillageTrotter.PENGUIN);
+    }
+
+    public boolean hasInstrument() {
+        return this.entityData.get(HAS_INSTRUMENT);
+    }
+
+    public void setHasInstrument(boolean hasInstrument) {
+        this.entityData.set(HAS_INSTRUMENT, hasInstrument);
     }
 
     public void setVillageTrotterType(int id) {

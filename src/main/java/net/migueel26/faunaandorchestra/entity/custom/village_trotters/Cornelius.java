@@ -2,11 +2,15 @@ package net.migueel26.faunaandorchestra.entity.custom.village_trotters;
 
 import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
+import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
+import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.entity.custom.TravellingMusician;
 import net.migueel26.faunaandorchestra.entity.custom.jazzy_dammys.DanB;
 import net.migueel26.faunaandorchestra.entity.goals.CorneliusFindVillageTrottersGoal;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,6 +44,7 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
     // TALKABLE
     public static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, "textures/gui/entity/cornelius_icon.png");
     public static final String RESOURCE = "dialogue.faunaandorchestra.cornelius";
+    private final GreetedPlayers greetedPlayers = new GreetedPlayers();
 
     // MUSIC
     protected List<Player> playersListening = new ArrayList<>();
@@ -47,6 +52,7 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
 
     // VILLAGE TROTTERS
     private final UUID[] villageTrotters = new UUID[VillageTrotterEntity.VillageTrotter.values().length];
+    protected static final EntityDataAccessor<Integer> QUEST_PHASE = SynchedEntityData.defineId(Cornelius.class, EntityDataSerializers.INT);
 
     public Cornelius(EntityType<? extends AgeableMob> entityType, Level level) {
         super(entityType, level);
@@ -54,6 +60,12 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
         this.setCustomName(Component.translatable("entity.faunaandorchestra.cornelius"));
     }
 
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+
+        builder.define(QUEST_PHASE, VillageTrotterQuestPhase.NOT_STARTED.getId());
+    }
 
     @Override
     protected void registerGoals() {
@@ -67,6 +79,8 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
         for (int i = 0; i < villageTrotters.length; i++) {
             villageTrotters[i] = compound.hasUUID("VillageTrotter" + i) ? compound.getUUID("VillageTrotter" + i) : null;
         }
+
+        setVillageTrotterQuestPhase(VillageTrotterQuestPhase.byId(compound.getInt("QuestPhase")));
     }
 
     @Override
@@ -78,6 +92,8 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
                 compound.putUUID("VillageTrotter" + i, villageTrotters[i]);
             }
         }
+
+        compound.putInt("QuestPhase", getVillageTrotterQuestPhase().getId());
     }
 
     public void setVillageTrotter(VillageTrotterEntity.VillageTrotter type, @Nullable UUID uuid) {
@@ -110,8 +126,18 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        this.discard();
-        return InteractionResult.SUCCESS;
+        // First we show the dialogue
+        InteractionResult result = interactAndTalk(player);
+        this.getLookControl().setLookAt(player);
+
+        // We update the state of the quest
+        if (!level().isClientSide()) {
+            if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.NOT_STARTED) {
+                setVillageTrotterQuestPhase(VillageTrotterQuestPhase.STARTED);
+            }
+        }
+
+        return result;
     }
 
     @Override
@@ -121,7 +147,37 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
 
     @Override
     public Conversation chooseDialogue(ServerPlayer player) {
-        return Conversation.of(Component.empty());
+        boolean goodMorning = greetedPlayers.greet(player);
+
+        if (goodMorning && getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.NOT_STARTED) {
+            return Conversation.of(Component.translatable(RESOURCE + "0"));
+        } else if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.NOT_STARTED) {
+            return Conversation.of(Component.translatable(RESOURCE + "1a"),
+                    Component.translatable(RESOURCE + "1b"),
+                    Component.translatable(RESOURCE + "1c"));
+        } else if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.STARTED) {
+            return Conversation.of(Component.translatable(RESOURCE + "1c"));
+        } else if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.FLUTE_GIVEN) {
+            return Conversation.of(Component.translatable(RESOURCE + "2a"),
+                    Component.translatable(RESOURCE + "2b"));
+        } else {
+            return Conversation.of(Component.translatable(RESOURCE + "3"));
+        }
+    }
+
+    @Override
+    public boolean greetWhenNearby(ServerPlayer player) {
+        // He greets on his own only once, then only by clicking
+        return !greetedPlayers.hasGreeted(player) &&
+                getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.NOT_STARTED;
+    }
+
+    public VillageTrotterQuestPhase getVillageTrotterQuestPhase() {
+        return VillageTrotterQuestPhase.byId(this.entityData.get(QUEST_PHASE));
+    }
+
+    public void setVillageTrotterQuestPhase(VillageTrotterQuestPhase phase) {
+        this.entityData.set(QUEST_PHASE, phase.getId());
     }
 
     @Override
@@ -132,5 +188,31 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return geoCache;
+    }
+
+    public enum VillageTrotterQuestPhase {
+        NOT_STARTED(0),
+        STARTED(1),
+        FLUTE_GIVEN(2),
+        QUEST_FINISHED(3);
+
+        private final int id;
+
+        VillageTrotterQuestPhase(int id) {
+            this.id = id;
+        }
+
+        public int getId() {
+            return id;
+        }
+
+        public static VillageTrotterQuestPhase byId(int id) {
+            for (VillageTrotterQuestPhase phase : values()) {
+                if (phase.getId() == id) {
+                    return phase;
+                }
+            }
+            return NOT_STARTED; // Default to NOT_STARTED if not found
+        }
     }
 }

@@ -340,6 +340,7 @@
   "text.faunaandorchestra.second_life": "This musician now has a second life!",
   "text.faunaandorchestra.talk_to_queen": "Talk to the Termite Queen to tell her the good news!",
   "text.faunaandorchestra.termite_baby_lost": "This Termite Baby is lost... Try to find its mother!",
+  "text.faunaandorchestra.need_flute": "This penguin needs a §eFlute§f!",
 
   "entity.faunaandorchestra.mantis": "Mantis",
   "entity.faunaandorchestra.penguin": "Baby Penguin",
@@ -687,6 +688,13 @@
   "dialogue.faunaandorchestra.termite_queen0": "Greetings, hast thou seen my children? I cannot seem to find them.",
   "dialogue.faunaandorchestra.termite_queen1": "They delight in the sound of my §lharmonica§r, yet I lost it some time ago.",
   "dialogue.faunaandorchestra.termite_queen2": "I render thee most hearty thanks. Take this wood-worm to ease thy days.",
+
+  "dialogue.faunaandorchestra.cornelius0": "Hey there, lad! Would you mind helping my band out?",
+  "dialogue.faunaandorchestra.cornelius1a": "Thank you! We're the Village Trotters, we go from village to village playing music.",
+  "dialogue.faunaandorchestra.cornelius1b": "However, we were on our way when our penguin lost its §lflute§r.",
+  "dialogue.faunaandorchestra.cornelius1c": "Would you mind crafting one and giving it to our flutist penguin?",
+  "dialogue.faunaandorchestra.cornelius2a": "Thank you! Did you know you can make your §oown orchestra§r as well?",
+  "dialogue.faunaandorchestra.cornelius2b": "As a final favor, could you give us §lyour opinion§r on this new song?",
 
   "item.faunaandorchestra.unlocker": "Symphonia Wisdom — Creative",
   "item.faunaandorchestra.unlocker.desc": "If you §eright-click§r this book you'll unlock most of the Symphonia entries",

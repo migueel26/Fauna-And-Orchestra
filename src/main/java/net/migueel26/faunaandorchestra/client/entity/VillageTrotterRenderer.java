@@ -31,7 +31,9 @@ public class VillageTrotterRenderer extends GeoEntityRenderer<VillageTrotterEnti
             case "fake_moustache", "rose", "mask_of_the_enlightened", "top_hat", "imaginal_disk",
                  "santa_hat", "baseball_cap", "propeller_hat", "left_monocle", "right_monocle" -> bone.setHidden(true);
             // Instruments
-            case "violin", "bow", "keytar", "long_flute", "double_bass" -> bone.setHidden(false);
+            case "violin", "bow", "keytar", "long_flute", "double_bass" -> {
+                bone.setHidden(trotter.isPenguin() && !trotter.hasInstrument());
+            }
             // Baby musicians scale their head
             case "head" -> {
                 bone.setScaleX(1.0F);
