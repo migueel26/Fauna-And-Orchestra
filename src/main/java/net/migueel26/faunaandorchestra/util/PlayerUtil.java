@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class PlayerUtil {
+public class EntitiesUtil {
     public static <T extends Entity> List<T> entitiesInFrontOf(
             Entity entity,
             double range,
@@ -98,6 +98,19 @@ public class PlayerUtil {
                     pOffset, pOffset, pOffset, // spread
                     0.01f // speed
             );
+        }
+    }
+
+    private Vec3 getCentroid(List<Entity> entities) {
+        if (!entities.isEmpty()) {
+            double n = entities.size();
+
+            return new Vec3(
+                    entities.stream().map(Entity::getX).reduce(0.0, Double::sum)/n,
+                    entities.stream().map(Entity::getY).reduce(0.0, Double::sum)/n,
+                    entities.stream().map(Entity::getZ).reduce(0.0, Double::sum)/n);
+        } else {
+            return new Vec3(0.0,0.0,0.0);
         }
     }
 }

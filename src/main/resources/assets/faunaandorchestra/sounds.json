@@ -105,25 +105,25 @@
   "bach_air_violin": {
     "subtitles": "sounds.faunaandorchestra.bach_air_violin",
     "sounds": [
-      "faunaandorchestra:music/bach_air_violin"
+      { "name": "faunaandorchestra:music/bach_air_violin", "preload": true }
     ]
   },
   "bach_air_flute": {
     "subtitles": "sounds.faunaandorchestra.bach_air_flute",
     "sounds": [
-      "faunaandorchestra:music/bach_air_flute"
+      { "name": "faunaandorchestra:music/bach_air_flute", "preload": true }
     ]
   },
   "bach_air_keytar": {
     "subtitles": "sounds.faunaandorchestra.bach_air_keytar",
     "sounds": [
-      "faunaandorchestra:music/bach_air_keytar"
+      { "name": "faunaandorchestra:music/bach_air_keytar", "preload": true }
     ]
   },
   "bach_air_double_bass": {
     "subtitles": "sounds.faunaandorchestra.bach_air_double_bass",
     "sounds": [
-      "faunaandorchestra:music/bach_air_double_bass"
+      { "name": "faunaandorchestra:music/bach_air_double_bass", "preload": true }
     ]
   },
   "greensleeves_violin": {
