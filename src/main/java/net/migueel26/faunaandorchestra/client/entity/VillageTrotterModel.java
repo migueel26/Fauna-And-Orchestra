@@ -59,7 +59,7 @@ public class VillageTrotterModel extends GeoModel<VillageTrotterEntity> {
     public void setCustomAnimations(VillageTrotterEntity mantis, long instanceId, AnimationState<VillageTrotterEntity> animationState) {
         GeoBone head = getAnimationProcessor().getBone("head");
 
-        if (head != null && !mantis.isQuestFinished()) {
+        if (head != null && !mantis.isPlaying()) {
             EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
 
             if (mantis.getVillageTrotterType() == VillageTrotterEntity.VillageTrotter.RED_PANDA) {

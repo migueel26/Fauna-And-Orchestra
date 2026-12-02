@@ -1,7 +1,5 @@
 package net.migueel26.faunaandorchestra.entity.custom.village_trotters;
 
-import net.migueel26.faunaandorchestra.entity.ModEntities;
-import net.migueel26.faunaandorchestra.entity.custom.variants.ButterflyVariant;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.mixins.client.accessors.ClientLevelAccessor;
 import net.migueel26.faunaandorchestra.particles.ModParticleTypes;
@@ -39,7 +37,7 @@ import java.util.UUID;
 public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     // ENTITY DATA
     protected static final EntityDataAccessor<Optional<UUID>> CORNELIUS_UUID = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.OPTIONAL_UUID);
-    protected static final EntityDataAccessor<Boolean> IS_QUEST_FINISHED = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.BOOLEAN);
+    protected static final EntityDataAccessor<Boolean> IS_PLAYING = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDataAccessor<Integer> VILLAGE_TROTTER_TYPE = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.INT);
     protected static final EntityDataAccessor<Boolean> MOVABLE = SynchedEntityData.defineId(VillageTrotterEntity.class, EntityDataSerializers.BOOLEAN);
     // The penguin is the only one that can be given a flute, so it has to be tracked
@@ -62,14 +60,14 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(CORNELIUS_UUID, Optional.empty());
-        builder.define(IS_QUEST_FINISHED, false);
+        builder.define(IS_PLAYING, false);
         builder.define(VILLAGE_TROTTER_TYPE, 0);
         builder.define(HAS_INSTRUMENT, true);
         builder.define(MOVABLE, false);
     }
 
     private <E extends GeoAnimatable> PlayState musicianState(AnimationState<E> state) {
-        if (this.isQuestFinished()) {
+        if (this.isPlaying()) {
             state.getController().setAnimation(PLAYING);
         } else if (this.isPenguin() && !this.hasInstrument()) {
             state.getController().setAnimation(IDLE_PENGUIN);
@@ -108,7 +106,7 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
 
-        this.setQuestFinished(compound.getBoolean("IsQuestFinished"));
+        this.setPlaying(compound.getBoolean("IsPlaying"));
         this.setVillageTrotterType(compound.getInt("VillageTrotterType"));
         this.entityData.set(MOVABLE, compound.getBoolean("Movable"));
         if (compound.hasUUID("CorneliusUUID")) {
@@ -123,7 +121,7 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
         if (this.getCorneliusUUID() != null) {
             compound.putUUID("CorneliusUUID", this.getCorneliusUUID());
         }
-        compound.putBoolean("IsQuestFinished", this.isQuestFinished());
+        compound.putBoolean("IsPlaying", this.isPlaying());
         compound.putInt("VillageTrotterType", this.getVillageTrotterType().getId());
         compound.putBoolean("Movable", this.entityData.get(MOVABLE));
     }
@@ -224,12 +222,12 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
         return this.entityData.get(CORNELIUS_UUID).orElse(null);
     }
 
-    public void setQuestFinished(boolean questFinished) {
-        this.entityData.set(IS_QUEST_FINISHED, questFinished);
+    public void setPlaying(boolean isPlaying) {
+        this.entityData.set(IS_PLAYING, isPlaying);
     }
 
-    public boolean isQuestFinished() {
-        return this.entityData.get(IS_QUEST_FINISHED);
+    public boolean isPlaying() {
+        return this.entityData.get(IS_PLAYING);
     }
 
     public VillageTrotter getVillageTrotterType() {
