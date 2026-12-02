@@ -18,7 +18,7 @@ public class PlayerInstrumentSoundInstance extends AbstractTickableSoundInstance
         super(soundEvent, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.player = player;
         this.looping = true;
-        this.attenuation = Attenuation.LINEAR;
+        this.attenuation = Attenuation.NONE;
         this.delay = 0;
         this.volume = volume;
         this.x = player.getX();

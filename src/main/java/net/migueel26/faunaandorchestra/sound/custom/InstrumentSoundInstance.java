@@ -18,7 +18,7 @@ public class InstrumentSoundInstance extends AbstractTickableSoundInstance {
         this.ticksOffset = ticksOffset;
         this.entity = entity;
         this.looping = true;
-        this.attenuation = Attenuation.LINEAR;
+        this.attenuation = Attenuation.NONE;
         this.delay = 0;
         this.oVolume = volume;
         this.volume = calculateVolume();

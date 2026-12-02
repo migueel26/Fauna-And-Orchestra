@@ -15,7 +15,7 @@ public class FrogSongSoundInstance extends AbstractTickableSoundInstance {
     public FrogSongSoundInstance(SoundEvent soundEvent, QuirkyFrogEntity quirkyFrog) {
         super(soundEvent, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.quirkyFrog = quirkyFrog;
-        this.attenuation = Attenuation.LINEAR;
+        this.attenuation = Attenuation.NONE;
         this.volume = 1.0F;
         this.x = quirkyFrog.getX();
         this.y = quirkyFrog.getY();

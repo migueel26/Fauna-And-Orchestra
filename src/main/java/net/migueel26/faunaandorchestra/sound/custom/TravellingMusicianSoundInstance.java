@@ -17,7 +17,7 @@ public class TravellingMusicianSoundInstance extends AbstractTickableSoundInstan
         super(soundEvent, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.musician = musician;
         this.looping = true;
-        this.attenuation = Attenuation.LINEAR;
+        this.attenuation = Attenuation.NONE;
         this.volume = calculateVolume();
         this.x = musician.getX();
         this.y = musician.getY();

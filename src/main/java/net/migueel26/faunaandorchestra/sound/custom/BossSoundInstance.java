@@ -18,6 +18,7 @@ public class BossSoundInstance extends AbstractTickableSoundInstance {
         this.livingEntity = livingEntity;
         this.looping = true;
         this.volume = 0.5f;
+        this.attenuation = Attenuation.NONE;
     }
 
     @Override
