@@ -1,66 +1,32 @@
 package net.migueel26.faunaandorchestra.entity.goals;
 
-import net.migueel26.faunaandorchestra.entity.custom.*;
-import net.migueel26.faunaandorchestra.entity.custom.koala_workers.AbstractKoalaWorker;
-import net.migueel26.faunaandorchestra.entity.custom.village_trotters.VillageTrotterEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
+import java.util.function.BooleanSupplier;
 
+/** Looks around randomly, only when the entity says it can (e.g. not while playing or sleeping). */
 public class FaunaRandomLookAroundGoal extends Goal {
     protected final Mob mob;
+    private final BooleanSupplier canLookAround;
     private double relX;
     private double relZ;
     private int lookTime;
 
     public FaunaRandomLookAroundGoal(Mob mob) {
-        this.mob = mob;
-        this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        this(mob, () -> true);
     }
 
-    public enum Fauna {
-        MusicalEntity,
-        ConductorEntity,
-        AgeableMob,
-        QuirkyFrogEntity,
-        AbstractKoalaMerchant,
-        WanderingKoalaEntity,
-        ButlerKoalaEntity,
-        SproutlingEntity,
-        AbstractKoalaWorker,
-        LivingMusicEntity,
-        VillageTrotterEntity
+    public FaunaRandomLookAroundGoal(Mob mob, BooleanSupplier canLookAround) {
+        this.mob = mob;
+        this.canLookAround = canLookAround;
+        this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
     }
 
     @Override
     public boolean canUse() {
-        boolean condition = this.mob.getRandom().nextFloat() < 0.02F;
-        if (condition) {
-            Fauna mobType = Fauna.valueOf(this.mob.getClass().getSuperclass().getSimpleName());
-            if (mobType != Fauna.MusicalEntity &&
-                mobType != Fauna.AbstractKoalaWorker) mobType = Fauna.valueOf(this.mob.getClass().getSimpleName());
-
-            switch (mobType) {
-                case MusicalEntity -> condition = !((MusicalEntity) mob).isPlayingInstrument();
-                case QuirkyFrogEntity -> condition = !((QuirkyFrogEntity) mob).isConducting()
-                        && !((QuirkyFrogEntity) mob).isSinging();
-                case AbstractKoalaMerchant -> condition = !((WanderingKoalaEntity) mob).isKoalaSleeping();
-                case ButlerKoalaEntity -> condition = !((ButlerKoalaEntity) mob).isServing();
-                case SproutlingEntity  -> condition = !((SproutlingEntity) mob).isSinging();
-                case LivingMusicEntity -> condition = !((LivingMusicEntity) mob).isTrapped();
-                case AbstractKoalaWorker -> {
-                    AbstractKoalaWorker koala = (AbstractKoalaWorker) mob;
-                    condition = !koala.isKoalaSleeping() && (!koala.isWorking() || koala.isInLunchBreak());
-                }
-                case VillageTrotterEntity -> {
-                    VillageTrotterEntity trotter = (VillageTrotterEntity) mob;
-                    condition = !trotter.isPlaying();
-                }
-            }
-        }
-
-        return condition;
+        return this.mob.getRandom().nextFloat() < 0.02F && canLookAround.getAsBoolean();
     }
 
     @Override

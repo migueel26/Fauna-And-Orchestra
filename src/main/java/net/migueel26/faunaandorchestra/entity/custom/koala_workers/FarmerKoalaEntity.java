@@ -114,13 +114,8 @@ public class FarmerKoalaEntity extends AbstractKoalaWorker {
                 return super.canUse() && (!koala.isKoalaSleeping() || !koala.hasWorkingStation()) && (koala.isInLunchBreak() || koala.isBored());
             }
         });
-        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this) {
-            @Override
-            public boolean canUse() {
-                FarmerKoalaEntity koala = (FarmerKoalaEntity) mob;
-                return super.canUse() && (!koala.isKoalaSleeping() || !koala.hasWorkingStation()) && (koala.isInLunchBreak() || koala.isBored());
-            }
-        });
+        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this, () ->
+                !isKoalaSleeping() && (!isWorking() || isInLunchBreak()) && (isInLunchBreak() || isBored())));
     }
 
     private <E extends GeoAnimatable> PlayState koalaState(AnimationState<E> state) {

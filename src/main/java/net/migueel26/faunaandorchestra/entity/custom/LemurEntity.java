@@ -56,7 +56,7 @@ public class LemurEntity extends MusicalEntity {
         // LookAtPlayerGoal (3)
         // LookAtPlayerGoal (3, TravellingMusician)
         this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0));
-        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this));
+        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this, () -> !isPlayingInstrument()));
 
     }
 

@@ -91,7 +91,7 @@ public class QuirkyFrogEntity extends ConductorEntity implements GeoEntity {
         // LookAtPlayerGoal(2);
         this.goalSelector.addGoal(3, new SitWhenOrderedToGoal(this));
         // RandomStrollGoal(4)
-        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this));
+        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this, () -> !isConducting() && !isSinging()));
     }
 
     private void addOverridenGoals() {

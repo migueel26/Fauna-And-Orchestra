@@ -135,7 +135,7 @@ public class TailorKoalaEntity extends AbstractKoalaWorker {
                 return super.canUse() && (!koala.isKoalaSleeping() || !koala.hasWorkingStation()) && (!koala.hasWorkingStation() || koala.isInLunchBreak());
             }
         });
-        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this));
+        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this, () -> !isKoalaSleeping() && (!isWorking() || isInLunchBreak())));
     }
 
     private <E extends GeoAnimatable> PlayState koalaState(AnimationState<E> state) {

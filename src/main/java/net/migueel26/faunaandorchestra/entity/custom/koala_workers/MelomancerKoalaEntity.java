@@ -139,7 +139,7 @@ public class MelomancerKoalaEntity extends AbstractKoalaWorker {
                 return super.canUse() && (!koala.isKoalaSleeping() || !koala.hasWorkingStation()) && (!koala.hasWorkingStation() || koala.isInLunchBreak() || koala.isDoingNothing());
             }
         });
-        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this));
+        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this, () -> !isKoalaSleeping() && (!isWorking() || isInLunchBreak())));
     }
 
     private <E extends GeoAnimatable> PlayState koalaState(AnimationState<E> state) {

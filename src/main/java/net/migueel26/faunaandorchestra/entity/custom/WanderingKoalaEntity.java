@@ -80,7 +80,7 @@ public class WanderingKoalaEntity extends AbstractKoalaMerchant {
         // LookAtPlayerGoal (2)
         goalSelector.addGoal(4, new KoalaRandomChangeStanceGoal(this, 0.05F));
         // RandomStrollGoal (4)
-        goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this));
+        goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this, () -> !isKoalaSleeping()));
     }
 
     private void addOverridenGoals() {

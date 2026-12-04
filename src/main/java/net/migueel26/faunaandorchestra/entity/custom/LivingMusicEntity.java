@@ -66,7 +66,7 @@ public class LivingMusicEntity extends AgeableMob implements GeoEntity {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new RunAwayGoal(this, 1.4D));
         // LookAtPlayerGoal (2)
-        goalSelector.addGoal(3, new FaunaRandomLookAroundGoal(this));
+        goalSelector.addGoal(3, new FaunaRandomLookAroundGoal(this, () -> !isTrapped()));
     }
     private void addOverridenGoals() {
         goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F) {

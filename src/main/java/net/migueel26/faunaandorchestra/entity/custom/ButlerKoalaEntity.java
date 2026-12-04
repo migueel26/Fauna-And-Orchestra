@@ -58,7 +58,7 @@ public class ButlerKoalaEntity extends AbstractKoalaMerchant {
         goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
         goalSelector.addGoal(1, new KoalaServePlayerGoal(this, Player.class, 5.5f));
         // RandomStrollGoal (4)
-        goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this));
+        goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this, () -> !isServing()));
     }
 
     private void addOverridenGoals() {

@@ -120,7 +120,7 @@ public class EmperorPenguinEntity extends MusicalEntity implements NeutralMob {
         // LookAtPlayerGoal (3, TravellingMusician)
         // MeleeAttackGoal (5)
         // RandomStrollGoal(5)
-        this.goalSelector.addGoal(6, new FaunaRandomLookAroundGoal(this));
+        this.goalSelector.addGoal(6, new FaunaRandomLookAroundGoal(this, () -> !isPlayingInstrument()));
         this.goalSelector.addGoal(8, new ResetUniversalAngerTargetGoal<>(this, true));
     }
 

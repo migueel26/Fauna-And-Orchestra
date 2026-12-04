@@ -84,7 +84,7 @@ public class SproutlingEntity extends AgeableMob implements GeoEntity {
         goalSelector.addGoal(0, new PanicGoal(this, 2.0));
         // WaterAvoidingRandomStroll (1)
         // LookAtPlayerGoal (2)
-        goalSelector.addGoal(3, new FaunaRandomLookAroundGoal(this));
+        goalSelector.addGoal(3, new FaunaRandomLookAroundGoal(this, () -> !isSinging()));
     }
     private void addOverridenGoals() {
         goalSelector.addGoal(1, new WaterAvoidingRandomStrollGoal(this, 1.0) {

@@ -124,7 +124,7 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 10.0F));
-        this.goalSelector.addGoal(2, new FaunaRandomLookAroundGoal(this));
+        this.goalSelector.addGoal(2, new FaunaRandomLookAroundGoal(this, () -> !isPlaying()));
     }
 
     @Override

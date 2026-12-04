@@ -85,7 +85,7 @@ public class BeaverEntity extends MusicalEntity {
         this.goalSelector.addGoal(3, new BeaverBuildsDamGoal(this, 1.0D));
         this.goalSelector.addGoal(4, new AnimalEatGoal(this, Items.OAK_LOG, this::onEat));
         // RandomStrollGoal (4)
-        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this));
+        this.goalSelector.addGoal(5, new FaunaRandomLookAroundGoal(this, () -> !isPlayingInstrument()));
 
     }
 
