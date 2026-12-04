@@ -1,16 +1,14 @@
 package net.migueel26.faunaandorchestra.block.custom;
 
-import com.mojang.serialization.MapCodec;
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
 import net.migueel26.faunaandorchestra.block.ModBlocks;
 import net.migueel26.faunaandorchestra.block.entity.AltarOfThePanFluteBlockEntity;
 import net.migueel26.faunaandorchestra.block.entity.VoiceChamberBlockEntity;
 import net.migueel26.faunaandorchestra.component.ModDataComponents;
 import net.migueel26.faunaandorchestra.item.ModItems;
-import net.migueel26.faunaandorchestra.item.custom.PanFluteItem;
 import net.migueel26.faunaandorchestra.particles.ModParticleTypes;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
-import net.migueel26.faunaandorchestra.util.PlayerUtil;
+import net.migueel26.faunaandorchestra.util.EntityUtil;
 import net.migueel26.faunaandorchestra.util.VesselUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,31 +22,22 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class AltarOfThePanFluteBlock extends AltarBlock implements EntityBlock {
     public static final int FIRST_THUNDER_TICKS = 10;
@@ -139,7 +128,7 @@ public class AltarOfThePanFluteBlock extends AltarBlock implements EntityBlock {
                         .toList();
 
                 for (BlockPos chamberPos : actualPosChambers) {
-                    PlayerUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 1, level, chamberPos.getCenter().add(0, 0.25, 0), pos.getCenter().add(0, 0.85, 0));
+                    EntityUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 1, level, chamberPos.getCenter().add(0, 0.25, 0), pos.getCenter().add(0, 0.85, 0));
                 }
 
                 if (!level.isClientSide()) {
@@ -168,7 +157,7 @@ public class AltarOfThePanFluteBlock extends AltarBlock implements EntityBlock {
                         .toList();
 
                 for (BlockPos chamberPos : actualPosChambers) {
-                    PlayerUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 1, level, chamberPos.getCenter().add(0, 0.25, 0), pos.getCenter().add(0, 0.85, 0));
+                    EntityUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 1, level, chamberPos.getCenter().add(0, 0.25, 0), pos.getCenter().add(0, 0.85, 0));
                 }
 
                 for (BlockPos chamberPos : getChambers(pos)) {

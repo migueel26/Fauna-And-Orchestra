@@ -3,9 +3,8 @@ package net.migueel26.faunaandorchestra.item.custom;
 import net.migueel26.faunaandorchestra.client.item.VoiceVesselItemRenderer;
 import net.migueel26.faunaandorchestra.component.ModDataComponents;
 import net.migueel26.faunaandorchestra.particles.ModParticleTypes;
-import net.migueel26.faunaandorchestra.particles.custom.VoiceParticle;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
-import net.migueel26.faunaandorchestra.util.PlayerUtil;
+import net.migueel26.faunaandorchestra.util.EntityUtil;
 import net.migueel26.faunaandorchestra.util.VesselUtil;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -100,7 +99,7 @@ public class VoiceVesselItem extends Item implements GeoItem {
 
             if (remainingUseDuration == timestamp - ABSORB_TIME - 40 || remainingUseDuration == timestamp - ABSORB_TIME - VesselUtil.LIFETIME) {
                 if (!level.isClientSide()) {
-                    PlayerUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 1, (ServerLevel) level, particlePos, livingEntity.position().add(0, 1, 0));
+                    EntityUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 1, (ServerLevel) level, particlePos, livingEntity.position().add(0, 1, 0));
                 }
                 level.playSound(livingEntity, livingEntity.blockPosition(), ModSounds.VESSEL_COLLECT.get(), SoundSource.NEUTRAL, 1.0f, 1.5f);
             }
@@ -109,7 +108,7 @@ public class VoiceVesselItem extends Item implements GeoItem {
             if (remainingUseDuration == timestamp - ABSORB_TIME - VesselUtil.LIFETIME - 60) {
                 if (!level.isClientSide()) {
                     ((ServerLevel) level).sendParticles(ParticleTypes.CLOUD, particlePos.x(), particlePos.y(), particlePos.z(), 40, 0.3, 0.3, 0.3, 0.1);
-                    PlayerUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 3, (ServerLevel) level, particlePos, livingEntity.position().add(0, 1, 0));
+                    EntityUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 3, (ServerLevel) level, particlePos, livingEntity.position().add(0, 1, 0));
                 }
 
                 ((Player) livingEntity).addItem(VesselUtil.voiceOfEntity(mob.getType()));

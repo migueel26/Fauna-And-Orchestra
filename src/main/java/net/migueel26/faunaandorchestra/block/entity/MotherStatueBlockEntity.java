@@ -3,11 +3,10 @@ package net.migueel26.faunaandorchestra.block.entity;
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
 import net.migueel26.faunaandorchestra.block.ModBlockEntities;
 import net.migueel26.faunaandorchestra.block.custom.MotherStatueBlock;
-import net.migueel26.faunaandorchestra.entity.custom.MusicalEntity;
 import net.migueel26.faunaandorchestra.entity.custom.RedPandaEntity;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
-import net.migueel26.faunaandorchestra.util.PlayerUtil;
+import net.migueel26.faunaandorchestra.util.EntityUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -21,7 +20,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -70,7 +68,7 @@ public class MotherStatueBlockEntity extends BlockEntity implements GeoBlockEnti
 
                 if (animationTick % 20 == 0) {
                     level.playSound(null, pos, ModSounds.VESSEL_COLLECT.get(), SoundSource.NEUTRAL, 1.0f, 1.0f);
-                    PlayerUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 1, serverLevel, pos.getBottomCenter().add(0,1,0), redPanda.getEyePosition());
+                    EntityUtil.spawnParticlesFromTo(ParticleTypes.CLOUD, 1, serverLevel, pos.getBottomCenter().add(0,1,0), redPanda.getEyePosition());
                     fixRedPandaLookAtStatue(state, redPanda);
                 }
 

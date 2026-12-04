@@ -6,7 +6,7 @@ import net.migueel26.faunaandorchestra.entity.custom.misc.HealthFluteEntity;
 import net.migueel26.faunaandorchestra.entity.custom.projectile.PhantomNoteProjectileEntity;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
-import net.migueel26.faunaandorchestra.util.PlayerUtil;
+import net.migueel26.faunaandorchestra.util.EntityUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -105,7 +105,7 @@ public class PanFluteItem extends Item {
     }
 
     private void executePush(Level level, Player player, ItemStack flute) {
-        List<Entity> targets = PlayerUtil.entitiesInFrontOf(player, 7.0f, level, Entity.class, null);
+        List<Entity> targets = EntityUtil.entitiesInFrontOf(player, 7.0f, level, Entity.class, null);
         level.playSound(player, player.getX(), player.getY(), player.getZ(), ModSounds.PAN_FLUTE_PUSH_WIND.get(), SoundSource.NEUTRAL, 0.5f, 1.0f);
 
         for (Entity entity : targets) {

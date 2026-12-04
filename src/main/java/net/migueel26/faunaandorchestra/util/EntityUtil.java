@@ -1,9 +1,11 @@
 package net.migueel26.faunaandorchestra.util;
 
 import com.google.common.base.Predicate;
-import net.migueel26.faunaandorchestra.entity.custom.MusicalEntity;
+import net.migueel26.faunaandorchestra.particles.ModParticleTypes;
+import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -12,9 +14,8 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
-public class PlayerUtil {
+public class EntityUtil {
     public static <T extends Entity> List<T> entitiesInFrontOf(
             Entity entity,
             double range,
@@ -114,5 +115,13 @@ public class PlayerUtil {
         } else {
             return new Vec3(0.0,0.0,0.0);
         }
+    }
+
+    public static void showStars(Entity entity, ServerLevel level) {
+        level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), ModSounds.TWINKLE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+        level.sendParticles(ModParticleTypes.STAR.get(),
+                entity.getX(), entity.getY()+0.45, entity.getZ(),
+                10, 0.1f, 0.1f, 0.1f, 0.025f);
+
     }
 }
