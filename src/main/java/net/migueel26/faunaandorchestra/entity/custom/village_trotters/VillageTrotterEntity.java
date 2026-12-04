@@ -1,24 +1,29 @@
 package net.migueel26.faunaandorchestra.entity.custom.village_trotters;
 
+import net.migueel26.faunaandorchestra.entity.goals.FaunaRandomLookAroundGoal;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.mixins.client.accessors.ClientLevelAccessor;
-import net.migueel26.faunaandorchestra.particles.ModParticleTypes;
-import net.migueel26.faunaandorchestra.sound.ModSounds;
+import net.migueel26.faunaandorchestra.util.EntityUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -48,6 +53,12 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     protected static final RawAnimation PLAYING = RawAnimation.begin().thenPlay("playing");
     protected static final RawAnimation IDLE_PENGUIN = RawAnimation.begin().thenPlay("idle");
     protected static final RawAnimation WAVE = RawAnimation.begin().thenPlay("wave");
+    // Walking, each model has its own
+    protected static final RawAnimation WALK_MANTIS = RawAnimation.begin().thenPlay("walk_violin");
+    protected static final RawAnimation WALK_RED_PANDA = RawAnimation.begin().thenPlay("walking_keytar");
+    protected static final RawAnimation WALK_PENGUIN = RawAnimation.begin().thenPlay("waddle");
+    protected static final RawAnimation WALK_PENGUIN_FLUTE = RawAnimation.begin().thenPlay("waddle_flute");
+    protected static final RawAnimation FLY_MACAW = RawAnimation.begin().thenPlay("flying_double_bass");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     protected final AnimationController<VillageTrotterEntity> controller = new AnimationController<>(this, "village_trotter_controller", 5, this::musicianState)
             .triggerableAnim("wave", WAVE);
@@ -69,6 +80,13 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     private <E extends GeoAnimatable> PlayState musicianState(AnimationState<E> state) {
         if (this.isPlaying()) {
             state.getController().setAnimation(PLAYING);
+        } else if (state.isMoving()) {
+            state.getController().setAnimation(switch (getVillageTrotterType()) {
+                case MANTIS -> WALK_MANTIS;
+                case RED_PANDA -> WALK_RED_PANDA;
+                case PENGUIN -> hasInstrument() ? WALK_PENGUIN_FLUTE : WALK_PENGUIN;
+                case MACAW -> FLY_MACAW;
+            });
         } else if (this.isPenguin() && !this.hasInstrument()) {
             state.getController().setAnimation(IDLE_PENGUIN);
         } else {
@@ -103,6 +121,13 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
     }
 
     @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 10.0F));
+        this.goalSelector.addGoal(2, new FaunaRandomLookAroundGoal(this));
+    }
+
+    @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
 
@@ -131,24 +156,21 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
         if (this.isPenguin()) {
             this.getLookControl().setLookAt(player);
 
-            if (getCorneliusUUID() != null && getCornelius().getVillageTrotterQuestPhase() == Cornelius.VillageTrotterQuestPhase.STARTED) {
+            if (getCorneliusUUID() != null &&
+                    getCornelius().getVillageTrotterQuestPhase() == Cornelius.VillageTrotterQuestPhase.STARTED) {
                 if (player.getMainHandItem().is(ModItems.FLUTE.get())) {
-                    if (!level().isClientSide()) {
+                    if (!level().isClientSide() && !getCornelius().isTalking((ServerPlayer) player)) {
                         // Take the flute from the player
                         player.getMainHandItem().shrink(1);
 
                         // Update Cornelius
-                        getCornelius().setVillageTrotterQuestPhase(Cornelius.VillageTrotterQuestPhase.FLUTE_GIVEN);
-                        getCornelius().talkTo((ServerPlayer) player);
+                        getCornelius().fluteGiven(player);
 
                         // Update instrument and animate
                         setHasInstrument(true);
                         this.wave();
 
-                        this.level().playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.TWINKLE.get(), this.getSoundSource(), 1.0F, 1.0F);
-                        ((ServerLevel) level()).sendParticles(ModParticleTypes.STAR.get(),
-                                getX(), getY()+0.45, getZ(),
-                                10, 0.1f, 0.1f, 0.1f, 0.025f);
+                        EntityUtil.showStars(this, (ServerLevel) level());
                     }
                     return InteractionResult.SUCCESS;
                 } else {
@@ -160,6 +182,24 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
             }
         }
         return super.mobInteract(player, hand);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide() && source.getEntity() instanceof Player player) {
+            Cornelius cornelius = getCorneliusUUID() != null ? getCornelius() : null;
+            if (cornelius != null) {
+                // The whole band leaves with Cornelius
+                cornelius.hurtByPlayer(player);
+            } else if (!isRemoved()) {
+                // Without Cornelius there is nobody to lead them away, so it just vanishes
+                player.displayClientMessage(Component.translatable(Cornelius.RESOURCE + "_hurt"), false);
+                ((ServerLevel) level()).sendParticles(ParticleTypes.POOF, getX(), getY(), getZ(), 30, 0.1, 0.5, 0.1, 0.3);
+                remove(Entity.RemovalReason.DISCARDED);
+                return false;
+            }
+        }
+        return super.hurt(source, amount);
     }
 
     public static AttributeSupplier.Builder createMusicianAttributes() {

@@ -2,6 +2,7 @@ package net.migueel26.faunaandorchestra.entity.goals;
 
 import net.migueel26.faunaandorchestra.entity.custom.*;
 import net.migueel26.faunaandorchestra.entity.custom.koala_workers.AbstractKoalaWorker;
+import net.migueel26.faunaandorchestra.entity.custom.village_trotters.VillageTrotterEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -19,7 +20,17 @@ public class FaunaRandomLookAroundGoal extends Goal {
     }
 
     public enum Fauna {
-        MusicalEntity, ConductorEntity, AgeableMob, QuirkyFrogEntity, AbstractKoalaMerchant, WanderingKoalaEntity, ButlerKoalaEntity, SproutlingEntity, AbstractKoalaWorker, LivingMusicEntity
+        MusicalEntity,
+        ConductorEntity,
+        AgeableMob,
+        QuirkyFrogEntity,
+        AbstractKoalaMerchant,
+        WanderingKoalaEntity,
+        ButlerKoalaEntity,
+        SproutlingEntity,
+        AbstractKoalaWorker,
+        LivingMusicEntity,
+        VillageTrotterEntity
     }
 
     @Override
@@ -41,6 +52,10 @@ public class FaunaRandomLookAroundGoal extends Goal {
                 case AbstractKoalaWorker -> {
                     AbstractKoalaWorker koala = (AbstractKoalaWorker) mob;
                     condition = !koala.isKoalaSleeping() && (!koala.isWorking() || koala.isInLunchBreak());
+                }
+                case VillageTrotterEntity -> {
+                    VillageTrotterEntity trotter = (VillageTrotterEntity) mob;
+                    condition = !trotter.isPlaying();
                 }
             }
         }

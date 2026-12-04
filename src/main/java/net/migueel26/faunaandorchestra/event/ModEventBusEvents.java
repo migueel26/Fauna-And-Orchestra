@@ -159,6 +159,11 @@ public class ModEventBusEvents {
                 AdvanceDialogueC2SPayload.STREAM_CODEC,
                 (payload, context) -> ServerPayloadHandler.handleAdvanceDialogueOnNetwork(payload, context)
         );
+        registrar.playToServer(
+                RateCorneliusSongC2SPayload.TYPE,
+                RateCorneliusSongC2SPayload.STREAM_CODEC,
+                (payload, context) -> ServerPayloadHandler.handleRateCorneliusSongOnNetwork(payload, context)
+        );
         registrar.playToClient(
                 StartOrchestraMusicS2CPayload.TYPE,
                 StartOrchestraMusicS2CPayload.STREAM_CODEC,

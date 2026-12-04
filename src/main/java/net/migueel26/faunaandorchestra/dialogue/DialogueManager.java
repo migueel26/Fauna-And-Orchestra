@@ -126,7 +126,7 @@ public final class DialogueManager {
 
         if (session.isLastLine()) {
             // The client is already sliding the box out
-            removeSession(player);
+            finishSession(player, session);
         } else {
             showLine(player, session, session.index + 1);
         }
@@ -182,7 +182,7 @@ public final class DialogueManager {
         if (player.server.getTickCount() >= session.lineEndTick) {
             if (session.isLastLine()) {
                 // The client hides it on its own when the time is up
-                removeSession(player);
+                finishSession(player, session);
             } else {
                 showLine(player, session, session.index + 1);
             }
@@ -210,6 +210,14 @@ public final class DialogueManager {
 
         if (nearest != null) {
             talk(player, (TalkableEntity) nearest, true);
+        }
+    }
+
+    /** The conversation reached its end naturally. */
+    private static void finishSession(ServerPlayer player, Session session) {
+        removeSession(player);
+        if (session.speaker instanceof TalkableEntity talkable) {
+            talkable.onDialogueFinished(player);
         }
     }
 

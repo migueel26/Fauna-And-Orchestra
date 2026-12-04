@@ -31,6 +31,8 @@ public class ModMenuTypes {
             "mailbox_menu", MailboxMenu::create);
     public static final DeferredHolder<MenuType<?>, MenuType<LetterAndQuillMenu>> LETTER_AND_QUILL_MENU = registerMenuType(
             "letter_and_quill_menu", LetterAndQuillMenu::create);
+    public static final DeferredHolder<MenuType<?>, MenuType<CorneliusMenu>> CORNELIUS_MENU = registerMenuType(
+            "cornelius_menu", CorneliusMenu::create);
 
     private static <T extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<T>> registerMenuType(String name,
                                                                                                                IContainerFactory<T> factory) {

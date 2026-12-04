@@ -5,6 +5,7 @@ import net.migueel26.faunaandorchestra.block.entity.OwnableBlockEntity;
 import net.migueel26.faunaandorchestra.entity.custom.*;
 import net.migueel26.faunaandorchestra.entity.custom.boss.TheGreatComposer;
 import net.migueel26.faunaandorchestra.entity.custom.jazzy_dammys.DanB;
+import net.migueel26.faunaandorchestra.entity.custom.village_trotters.Cornelius;
 import net.migueel26.faunaandorchestra.mixins.client.accessors.ClientLevelAccessor;
 import net.migueel26.faunaandorchestra.mixins.interfaces.ISoundManagerMixin;
 import net.migueel26.faunaandorchestra.screen.custom.ClientDialogueState;
@@ -142,6 +143,13 @@ public class ClientPayloadHandler {
                         ModSounds.JAZZY_DAMMYS_SONG.get(),
                         danB
                 ));
+            } else if (musician instanceof Cornelius cornelius) {
+                for (ResourceLocation song : MusicUtil.BACH_AIR.values()) {
+                    Minecraft.getInstance().getSoundManager().play(new TravellingMusicianSoundInstance(
+                            BuiltInRegistries.SOUND_EVENT.get(song),
+                            cornelius
+                    ));
+                }
             } else {
                 System.err.println("The UUID in the StartAmbientMusicPayload is for an entity that does not exist");
             }

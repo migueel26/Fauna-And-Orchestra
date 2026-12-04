@@ -327,6 +327,12 @@
   "screen.faunaandorchestra.melomancer4": "Si todo es correcto, el §dMelomante§f comenzará a usar el caldero y a dejar los resultados en el §eCofre§f asignado.",
 
   "screen.faunaandorchestra.conductor_screen": "Volumen: ",
+  "screen.faunaandorchestra.cornelius_rate": "¿Qué te parece?",
+  "screen.faunaandorchestra.cornelius_rate_tooltip1": "¡La ODIO!",
+  "screen.faunaandorchestra.cornelius_rate_tooltip2": "Meh...",
+  "screen.faunaandorchestra.cornelius_rate_tooltip3": "Está bien",
+  "screen.faunaandorchestra.cornelius_rate_tooltip4": "Mola",
+  "screen.faunaandorchestra.cornelius_rate_tooltip5": "¡Me ENCANTA!",
 
   "text.faunaandorchestra.locked_tomb": "¡Esta tumba está cerrada!",
   "text.faunaandorchestra.sleeping_wandering_koala": "¡Está durmiendo! Intenta despertarlo primero...",
@@ -687,6 +693,18 @@
   "dialogue.faunaandorchestra.termite_queen0": "Os saludo, ¿habéis visto a mis hijos? No hallo donde pueden estar.",
   "dialogue.faunaandorchestra.termite_queen1": "Deleítanse con el sonar de mi §larmónica§r, mas la hube perdido tiempo ha.",
   "dialogue.faunaandorchestra.termite_queen2": "Doyos las más cumplidas gracias. Tomad este comején, que vos aliviará la vida.",
+
+  "dialogue.faunaandorchestra.cornelius0": "¡Hola, chaval! ¿Te importaría echarle una mano a mi banda?",
+  "dialogue.faunaandorchestra.cornelius1a": "¡Gracias! Somos los Trotapoblados, vamos de aldea en aldea tocando música.",
+  "dialogue.faunaandorchestra.cornelius1b": "Pero estábamos de camino cuando nuestro pingüino perdió su §lflauta§r.",
+  "dialogue.faunaandorchestra.cornelius1c": "¿Te importaría fabricar una y dársela a nuestro pingüino flautista?",
+  "dialogue.faunaandorchestra.cornelius2a": "¡Gracias! ¿Sabías que tú también puedes formar tu §opropia orquesta§r?",
+  "dialogue.faunaandorchestra.cornelius2b": "Como último favor, ¿podrías darnos §ltu opinión§r sobre esta nueva canción?",
+  "dialogue.faunaandorchestra.cornelius3a": "¡Gracias! Puedes quedarte con esta §lpartitura§r de sobra de la canción, ¡disfrútala!",
+  "dialogue.faunaandorchestra.cornelius3ba": "Aunque he de decir que esperaba que te gustara un poco más...",
+  "dialogue.faunaandorchestra.cornelius3bb": "Ya que te ha gustado tanto, seguro que te lo pasas en grande tocándola con tu propia orquesta.",
+  "dialogue.faunaandorchestra.cornelius3c": "Ven a vernos algún día. Espero que nuestros caminos se crucen pronto. ¡Adiós, viajero!",
+  "dialogue.faunaandorchestra.cornelius_hurt": "¡Ay! ¡No hagas eso!",
 
   "item.faunaandorchestra.unlocker": "Sabiduría de Symphonia — Creativo",
   "item.faunaandorchestra.unlocker.desc": "Si haces §eright-click§r con este libro desbloquearás casi todas las páginas de Symphonia",

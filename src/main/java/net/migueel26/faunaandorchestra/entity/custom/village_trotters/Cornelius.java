@@ -2,24 +2,40 @@ package net.migueel26.faunaandorchestra.entity.custom.village_trotters;
 
 import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
+import net.migueel26.faunaandorchestra.dialogue.DialogueLine;
 import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.dialogue.GreetedPlayers;
 import net.migueel26.faunaandorchestra.entity.custom.TravellingMusician;
-import net.migueel26.faunaandorchestra.entity.custom.jazzy_dammys.DanB;
 import net.migueel26.faunaandorchestra.entity.goals.CorneliusFindVillageTrottersGoal;
+import net.migueel26.faunaandorchestra.entity.goals.CorneliusLeaveGoal;
+import net.migueel26.faunaandorchestra.item.ModItems;
+import net.migueel26.faunaandorchestra.networking.StartAmbientMusicS2CPayload;
+import net.migueel26.faunaandorchestra.networking.StopMusicS2CPayload;
+import net.migueel26.faunaandorchestra.screen.custom.CorneliusMenu;
+import net.migueel26.faunaandorchestra.util.EntityUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -54,6 +70,11 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
     private final UUID[] villageTrotters = new UUID[VillageTrotterEntity.VillageTrotter.values().length];
     protected static final EntityDataAccessor<Integer> QUEST_PHASE = SynchedEntityData.defineId(Cornelius.class, EntityDataSerializers.INT);
 
+    // LEAVING
+    private boolean leaving = false;
+    @Nullable
+    private Vec3 leaveAwayFrom = null;
+
     public Cornelius(EntityType<? extends AgeableMob> entityType, Level level) {
         super(entityType, level);
 
@@ -69,48 +90,10 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(0, new CorneliusLeaveGoal(this));
         this.goalSelector.addGoal(1, new CorneliusFindVillageTrottersGoal(this));
-    }
-
-    @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-
-        for (int i = 0; i < villageTrotters.length; i++) {
-            villageTrotters[i] = compound.hasUUID("VillageTrotter" + i) ? compound.getUUID("VillageTrotter" + i) : null;
-        }
-
-        setVillageTrotterQuestPhase(VillageTrotterQuestPhase.byId(compound.getInt("QuestPhase")));
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-
-        for (int i = 0; i < villageTrotters.length; i++) {
-            if (villageTrotters[i] != null) {
-                compound.putUUID("VillageTrotter" + i, villageTrotters[i]);
-            }
-        }
-
-        compound.putInt("QuestPhase", getVillageTrotterQuestPhase().getId());
-    }
-
-    public void setVillageTrotter(VillageTrotterEntity.VillageTrotter type, @Nullable UUID uuid) {
-        villageTrotters[type.getId()] = uuid;
-    }
-
-    @Nullable
-    public UUID getVillageTrotter(VillageTrotterEntity.VillageTrotter type) {
-        return villageTrotters[type.getId()];
-    }
-
-    public UUID[] getVillageTrotters() {
-        return villageTrotters;
-    }
-
-    public boolean hasVillageTrotters() {
-        return Arrays.stream(villageTrotters).anyMatch(Objects::nonNull);
+        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 10.0F));
     }
 
     private <E extends GeoAnimatable> PlayState corneliusState(AnimationState<E> state) {
@@ -126,9 +109,26 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        // First we show the dialogue
-        InteractionResult result = interactAndTalk(player);
-        this.getLookControl().setLookAt(player);
+        // Skip if the quest is finished or they are leaving
+        if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.QUEST_FINISHED || leaving) {
+            return InteractionResult.PASS;
+        }
+
+        // Once he has finished talking about the new song, clicking him asks for the player's opinion
+        InteractionResult result;
+        if (player instanceof ServerPlayer serverPlayer
+                && getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.FLUTE_GIVEN
+                && !isTalking(serverPlayer)) {
+            openRatingMenu(serverPlayer);
+            result = InteractionResult.SUCCESS;
+        } else {
+            // Otherwise we show the dialogue
+            result = interactAndTalk(player);
+        }
+
+        if (!isPlaying()) {
+            this.getLookControl().setLookAt(player);
+        }
 
         // We update the state of the quest
         if (!level().isClientSide()) {
@@ -138,6 +138,193 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
         }
 
         return result;
+    }
+
+    @Override
+    public void tick() {
+        if (isPlaying() && !level().isClientSide()) {
+            if (nearbyPlayersSearchDelay < 60) {
+                nearbyPlayersSearchDelay++;
+                playersListening = new ArrayList<>();
+            } else {
+                List<Player> nearbyPlayers = this.level().getEntitiesOfClass(
+                        Player.class, this.getBoundingBox().inflate(32.0, 32.0, 32.0), EntitySelector.LIVING_ENTITY_STILL_ALIVE);
+
+                List<Player> newPlayers = new ArrayList<>(nearbyPlayers);
+                List<Player> exitPlayers = new ArrayList<>(playersListening);
+                exitPlayers.removeAll(nearbyPlayers);
+                newPlayers.removeAll(playersListening);
+
+                for (Player player : newPlayers) {
+                    PacketDistributor.sendToPlayer((ServerPlayer) player, new StartAmbientMusicS2CPayload(this.uuid));
+                    //ModAdvancements.MEET_RINGTAILS.get().trigger((ServerPlayer) player);
+                }
+
+                for (Player player : exitPlayers) {
+                    PacketDistributor.sendToPlayer((ServerPlayer) player, new StopMusicS2CPayload(this.uuid));
+                }
+
+                playersListening = nearbyPlayers;
+            }
+        } else {
+            playersListening = new ArrayList<>();
+            this.nearbyPlayersSearchDelay = 0;
+        }
+
+        super.tick();
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide() && source.getEntity() instanceof Player player) {
+            hurtByPlayer(player);
+        }
+        return super.hurt(source, amount);
+    }
+
+    public void hurtByPlayer(Player player) {
+        if (leaving) return;
+
+        DialogueManager.end((ServerPlayer) player);
+        DialogueManager.start((ServerPlayer) player, this, DialogueLine.of(this, Component.translatable(Cornelius.RESOURCE + "_hurt")));
+
+        setPlaying(false);
+        getVillageTrotterEntities().forEach(trotter -> trotter.setPlaying(false));
+
+        leaving = true;
+        leaveAwayFrom = player.position();
+    }
+
+    @Override
+    public void onDialogueFinished(ServerPlayer player) {
+        // Once the final dialogue is over, the band walks away
+        if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.QUEST_FINISHED && !leaving) {
+            leaving = true;
+            leaveAwayFrom = player.position();
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag compound) {
+        super.readAdditionalSaveData(compound);
+
+        for (int i = 0; i < villageTrotters.length; i++) {
+            villageTrotters[i] = compound.hasUUID("VillageTrotter" + i) ? compound.getUUID("VillageTrotter" + i) : null;
+        }
+
+        this.setVillageTrotterQuestPhase(VillageTrotterQuestPhase.byId(compound.getInt("QuestPhase")));
+        this.setPlaying(compound.getBoolean("IsPlaying"));
+        this.leaving = compound.getBoolean("Leaving");
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag compound) {
+        super.addAdditionalSaveData(compound);
+
+        for (int i = 0; i < villageTrotters.length; i++) {
+            if (villageTrotters[i] != null) {
+                compound.putUUID("VillageTrotter" + i, villageTrotters[i]);
+            }
+        }
+
+        compound.putInt("QuestPhase", getVillageTrotterQuestPhase().getId());
+        compound.putBoolean("IsPlaying", isPlaying());
+        compound.putBoolean("Leaving", leaving);
+    }
+
+    public void fluteGiven(Player player) {
+        // Starts playing music
+        setPlaying(true);
+
+        List<VillageTrotterEntity> villageTrotterEntities = getVillageTrotterEntities();
+
+        // Set all entities playing
+        villageTrotterEntities.forEach(villageTroterEntity -> villageTroterEntity.setPlaying(true));
+
+        // We also make it look at the band centroid
+        this.getLookControl().setLookAt(EntityUtil.getCentroid(villageTrotterEntities));
+
+        // Update Cornelius
+        this.setVillageTrotterQuestPhase(Cornelius.VillageTrotterQuestPhase.FLUTE_GIVEN);
+        this.talkTo((ServerPlayer) player);
+
+    }
+
+    public void startLeaving(Player player) {
+        // Stops playing music
+        setPlaying(false);
+
+        List<VillageTrotterEntity> villageTrotterEntities = getVillageTrotterEntities();
+
+        // Set all entities playing
+        villageTrotterEntities.forEach(villageTroterEntity -> villageTroterEntity.setPlaying(false));
+
+        // We also make it look at the player
+        this.getLookControl().setLookAt(player);
+        this.lookAt(player, 360.0F, 360.0F);
+        this.setYBodyRot(this.getYRot());
+        this.setYHeadRot(this.getYRot());
+
+        // Throws the Bach Air sheet music at the player
+        BehaviorUtils.throwItem(this, new ItemStack(ModItems.BACH_AIR_SHEET_MUSIC.get()), player.position().add(0.0, 1.0, 0.0));
+
+        // We update Cornelius
+        EntityUtil.showStars(this, (ServerLevel) level());
+        this.setVillageTrotterQuestPhase(Cornelius.VillageTrotterQuestPhase.QUEST_FINISHED);
+        this.talkTo((ServerPlayer) player);
+    }
+
+    public void openRatingMenu(Player player) {
+        if (!this.level().isClientSide()) {
+            ((ServerPlayer) player).openMenu(new SimpleMenuProvider((id, playerInventory, playerEntity) ->
+                    new CorneliusMenu(id, playerInventory, this), this.getDisplayName()), buf -> {
+                buf.writeUUID(getUUID());
+            });
+        }
+    }
+
+    public void setVillageTrotter(VillageTrotterEntity.VillageTrotter type, @Nullable UUID uuid) {
+        villageTrotters[type.getId()] = uuid;
+    }
+
+    @Nullable
+    public UUID getVillageTrotter(VillageTrotterEntity.VillageTrotter type) {
+        return villageTrotters[type.getId()];
+    }
+
+    private VillageTrotterEntity getVillageTrotter(UUID uuid) {
+        if (uuid != null) {
+            if (((ServerLevel) level()).getEntity(uuid) instanceof VillageTrotterEntity trotter) {
+                return trotter;
+            }
+        }
+        return null;
+    }
+
+    public List<VillageTrotterEntity> getVillageTrotterEntities() {
+        return new ArrayList<>(
+                Arrays.stream(villageTrotters)
+                        .map(this::getVillageTrotter)
+                        .filter(Objects::nonNull)
+                        .toList()
+        );
+    }
+
+    public boolean isLeaving() {
+        return leaving;
+    }
+
+    @Nullable
+    public Vec3 getLeaveAwayFrom() {
+        return leaveAwayFrom;
+    }
+
+    public UUID[] getVillageTrotters() {
+        return villageTrotters;
+    }
+
+    public boolean hasVillageTrotters() {
+        return Arrays.stream(villageTrotters).anyMatch(Objects::nonNull);
     }
 
     @Override
@@ -152,16 +339,29 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
         if (goodMorning && getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.NOT_STARTED) {
             return Conversation.of(Component.translatable(RESOURCE + "0"));
         } else if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.NOT_STARTED) {
-            return Conversation.of(Component.translatable(RESOURCE + "1a"),
+            return Conversation.of(
+                    Component.translatable(RESOURCE + "1a"),
                     Component.translatable(RESOURCE + "1b"),
-                    Component.translatable(RESOURCE + "1c"));
+                    Component.translatable(RESOURCE + "1c")
+            );
         } else if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.STARTED) {
             return Conversation.of(Component.translatable(RESOURCE + "1c"));
         } else if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.FLUTE_GIVEN) {
-            return Conversation.of(Component.translatable(RESOURCE + "2a"),
-                    Component.translatable(RESOURCE + "2b"));
+            return Conversation.of(
+                    Component.translatable(RESOURCE + "2a"),
+                    Component.translatable(RESOURCE + "2b")
+            );
+        } else if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.QUEST_FINISHED) {
+            // The rating is saved inside the persisted tag (see ServerPayloadHandler)
+            CompoundTag data = player.getPersistentData().getCompound(ServerPlayer.PERSISTED_NBT_TAG);
+            String rating = data.getInt("corneliusRating") <= 2 ? "a" : "b";
+            return Conversation.of(
+                    Component.translatable(RESOURCE + "3a"),
+                    Component.translatable(RESOURCE + "3b" + rating),
+                    Component.translatable(RESOURCE + "3c")
+            );
         } else {
-            return Conversation.of(Component.translatable(RESOURCE + "3"));
+            return Conversation.of(Component.translatable(RESOURCE + "4"));
         }
     }
 
@@ -194,7 +394,8 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
         NOT_STARTED(0),
         STARTED(1),
         FLUTE_GIVEN(2),
-        QUEST_FINISHED(3);
+        QUEST_FINISHED(3),
+        RANDOM_ENCOUNTER(4);
 
         private final int id;
 

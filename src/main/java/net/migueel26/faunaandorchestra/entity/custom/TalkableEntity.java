@@ -32,9 +32,22 @@ public interface TalkableEntity {
         return false;
     }
 
+    /**
+     * Server side. Called when the player finishes reading the whole conversation,
+     * either by advancing past the last line or by letting it time out.
+     * Not called when the conversation is cut short (distance, death, another dialogue...).
+     */
+    default void onDialogueFinished(ServerPlayer player) {
+    }
+
+    /** Server side. Whether the player is currently talking to this entity. */
+    default boolean isTalking(ServerPlayer player) {
+        return DialogueManager.isTalking(player, (Entity) this);
+    }
+
     /** Server side. Starts a conversation unless the player is already talking to this entity. */
     default boolean talkTo(ServerPlayer player) {
-        if (DialogueManager.isTalking(player, (Entity) this)) return false;
+        if (isTalking(player)) return false;
 
         DialogueManager.talk(player, this, false);
         return true;

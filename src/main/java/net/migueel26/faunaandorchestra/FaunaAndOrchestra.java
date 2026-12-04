@@ -219,6 +219,7 @@ public class FaunaAndOrchestra {
             event.register(ModMenuTypes.LETTER_AND_QUILL_MENU.get(), LetterAndQuillScreen::new);
             event.register(ModMenuTypes.MELOMANCER_MENU.get(), MelomancerScreen::new);
             event.register(ModMenuTypes.FARMER_MENU.get(), FarmerScreen::new);
+            event.register(ModMenuTypes.CORNELIUS_MENU.get(), CorneliusScreen::new);
         }
 
         @SubscribeEvent

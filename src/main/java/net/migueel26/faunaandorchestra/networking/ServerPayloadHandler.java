@@ -7,8 +7,11 @@ import net.migueel26.faunaandorchestra.component.ModDataComponents;
 import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.entity.custom.ConductorEntity;
 import net.migueel26.faunaandorchestra.entity.custom.koala_workers.TailorKoalaEntity;
+import net.migueel26.faunaandorchestra.entity.custom.village_trotters.Cornelius;
+import net.migueel26.faunaandorchestra.screen.custom.CorneliusMenu;
 import net.migueel26.faunaandorchestra.screen.custom.LetterAndQuillMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +36,35 @@ public class ServerPayloadHandler {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer serverPlayer) {
                 DialogueManager.advance(serverPlayer, payload.speakerId());
+            }
+        });
+    }
+
+    public static void handleRateCorneliusSongOnNetwork(RateCorneliusSongC2SPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            int rating = payload.rating();
+            if (rating < 1 || rating > 5) return;
+
+            if (context.player() instanceof ServerPlayer serverPlayer
+                    && serverPlayer.containerMenu instanceof CorneliusMenu menu
+                    && menu.cornelius != null
+                    && menu.cornelius.getUUID().equals(payload.corneliusUUID())) {
+                Cornelius cornelius = menu.cornelius;
+                // behaviour depending on the rating (1-5)
+
+                CompoundTag persistentData = serverPlayer.getPersistentData();
+                CompoundTag data = persistentData.getCompound(ServerPlayer.PERSISTED_NBT_TAG);
+
+                if (!data.contains("corneliusRating")) {
+                    // we save the rating for the future
+                    data.putInt("corneliusRating", rating);
+                    persistentData.put(ServerPlayer.PERSISTED_NBT_TAG, data);
+
+                    // close
+                    serverPlayer.closeContainer();
+
+                    cornelius.startLeaving(serverPlayer);
+                }
             }
         });
     }
