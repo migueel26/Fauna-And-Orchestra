@@ -1,6 +1,7 @@
 package net.migueel26.faunaandorchestra.util;
 
 import com.google.common.base.Predicate;
+import net.migueel26.faunaandorchestra.entity.custom.MusicalEntity;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -11,8 +12,9 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
-public class EntitiesUtil {
+public class PlayerUtil {
     public static <T extends Entity> List<T> entitiesInFrontOf(
             Entity entity,
             double range,
@@ -101,7 +103,7 @@ public class EntitiesUtil {
         }
     }
 
-    private Vec3 getCentroid(List<Entity> entities) {
+    public static Vec3 getCentroid(List<? extends Entity> entities) {
         if (!entities.isEmpty()) {
             double n = entities.size();
 
