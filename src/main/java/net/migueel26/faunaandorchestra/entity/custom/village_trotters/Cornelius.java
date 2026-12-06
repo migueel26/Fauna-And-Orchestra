@@ -1,5 +1,6 @@
 package net.migueel26.faunaandorchestra.entity.custom.village_trotters;
 
+import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
 import net.migueel26.faunaandorchestra.dialogue.Conversation;
 import net.migueel26.faunaandorchestra.FaunaAndOrchestra;
 import net.migueel26.faunaandorchestra.dialogue.DialogueLine;
@@ -71,6 +72,9 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
     protected static final EntityDataAccessor<Integer> QUEST_PHASE = SynchedEntityData.defineId(Cornelius.class, EntityDataSerializers.INT);
 
     // LEAVING
+    // 2 days, it only counts down if he was spawned by CorneliusBandSpawner (0 = never leaves)
+    public static final int DESPAWN_DELAY = 48000;
+    private int despawnDelay = 0;
     private boolean leaving = false;
     @Nullable
     private Vec3 leaveAwayFrom = null;
@@ -109,6 +113,10 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!level().isClientSide()) {
+            resetDespawnDelay();
+        }
+
         // Skip if the quest is finished or they are leaving
         if (getVillageTrotterQuestPhase() == VillageTrotterQuestPhase.QUEST_FINISHED || leaving) {
             return InteractionResult.PASS;
@@ -175,6 +183,37 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
     }
 
     @Override
+    public void aiStep() {
+        if (!level().isClientSide()) {
+            maybeLeave();
+        }
+        super.aiStep();
+    }
+
+    private void maybeLeave() {
+        // If nobody talks to the band for a while, they walk away
+        if (despawnDelay > 0 && --despawnDelay == 0 && !leaving) {
+            setPlaying(false);
+            getVillageTrotterEntities().forEach(trotter -> trotter.setPlaying(false));
+
+            leaving = true;
+            Player nearestPlayer = level().getNearestPlayer(this, 32.0);
+            leaveAwayFrom = nearestPlayer != null ? nearestPlayer.position() : null;
+        }
+    }
+
+    public void setDespawnDelay(int despawnDelay) {
+        this.despawnDelay = despawnDelay;
+    }
+
+    // Called when the player interacts with him or the village trotters, so they don't leave in the middle of the quest
+    public void resetDespawnDelay() {
+        if (despawnDelay > 0) {
+            despawnDelay = DESPAWN_DELAY;
+        }
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide() && source.getEntity() instanceof Player player) {
             hurtByPlayer(player);
@@ -215,6 +254,7 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
         this.setVillageTrotterQuestPhase(VillageTrotterQuestPhase.byId(compound.getInt("QuestPhase")));
         this.setPlaying(compound.getBoolean("IsPlaying"));
         this.leaving = compound.getBoolean("Leaving");
+        this.despawnDelay = compound.getInt("DespawnDelay");
     }
 
     @Override
@@ -230,6 +270,7 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
         compound.putInt("QuestPhase", getVillageTrotterQuestPhase().getId());
         compound.putBoolean("IsPlaying", isPlaying());
         compound.putBoolean("Leaving", leaving);
+        compound.putInt("DespawnDelay", despawnDelay);
     }
 
     public void fluteGiven(Player player) {
@@ -272,6 +313,9 @@ public class Cornelius extends TravellingMusician implements GeoEntity {
         EntityUtil.showStars(this, (ServerLevel) level());
         this.setVillageTrotterQuestPhase(Cornelius.VillageTrotterQuestPhase.QUEST_FINISHED);
         this.talkTo((ServerPlayer) player);
+
+        // Advancement
+        ModAdvancements.CORNELIUS_QUEST.get().trigger((ServerPlayer) player);
     }
 
     public void openRatingMenu(Player player) {

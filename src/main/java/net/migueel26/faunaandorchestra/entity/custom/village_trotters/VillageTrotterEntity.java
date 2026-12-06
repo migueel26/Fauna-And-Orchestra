@@ -153,6 +153,14 @@ public class VillageTrotterEntity extends AgeableMob implements GeoEntity {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        // Interacting with the band also keeps Cornelius around
+        if (!level().isClientSide() && getCorneliusUUID() != null) {
+            Cornelius cornelius = getCornelius();
+            if (cornelius != null) {
+                cornelius.resetDespawnDelay();
+            }
+        }
+
         if (this.isPenguin()) {
             this.getLookControl().setLookAt(player);
 

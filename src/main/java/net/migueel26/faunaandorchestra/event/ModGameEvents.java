@@ -10,6 +10,7 @@ import net.migueel26.faunaandorchestra.dialogue.DialogueManager;
 import net.migueel26.faunaandorchestra.effect.ModEffects;
 import net.migueel26.faunaandorchestra.entity.ModEntities;
 import net.migueel26.faunaandorchestra.entity.custom.*;
+import net.migueel26.faunaandorchestra.entity.spawn.CorneliusBandSpawner;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.item.custom.RingtailsPosterItem;
 import net.minecraft.ChatFormatting;
@@ -63,9 +64,11 @@ import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import vazkii.patchouli.api.PatchouliAPI;
 
@@ -95,6 +98,22 @@ public class ModGameEvents {
     @SubscribeEvent
     public static void clearDialoguesOnServerStop(ServerStoppedEvent event) {
         DialogueManager.clear();
+        CorneliusBandSpawner.clear();
+    }
+
+    // CORNELIUS BAND
+    @SubscribeEvent
+    public static void onPlayerWakeUp(PlayerWakeUpEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer && !event.wakeImmediately() && !event.updateLevel()) {
+            CorneliusBandSpawner.onPlayerWokeUp(serverPlayer);
+        }
+    }
+
+    @SubscribeEvent
+    public static void tickCorneliusBandSpawner(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            CorneliusBandSpawner.tick(serverLevel);
+        }
     }
 
     @SubscribeEvent
