@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "faunaandorchestra:white_tuxedo"
+    },
+    "title": {
+      "translate": "advancements.faunaandorchestra.cornelius_quest"
+    },
+    "description": {
+      "translate": "advancements.faunaandorchestra.cornelius_quest.desc"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "parent": "faunaandorchestra:root",
+  "criteria": {
+    "unique": {
+      "trigger": "faunaandorchestra:cornelius_quest"
+    }
+  },
+  "requirements": [
+    ["unique"]
+  ]
+}

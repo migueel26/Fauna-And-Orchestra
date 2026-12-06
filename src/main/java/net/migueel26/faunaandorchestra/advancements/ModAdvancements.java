@@ -31,6 +31,7 @@ public class ModAdvancements {
     public static final DeferredHolder<CriterionTrigger<?>, CustomSimpleTrigger> FIRST_RESOLVED_MYTH = register("diskinserted");
     public static final DeferredHolder<CriterionTrigger<?>, CustomSimpleTrigger> LIVING_MUSIC = register("living_music");
     public static final DeferredHolder<CriterionTrigger<?>, CustomSimpleTrigger> BRED_MUSICIANS = register("bred_musicians");
+    public static final DeferredHolder<CriterionTrigger<?>, CustomSimpleTrigger> CORNELIUS_QUEST = register("cornelius_quest");
 
     // HIDDEN
     public static final DeferredHolder<CriterionTrigger<?>, CustomSimpleTrigger> TERMITE_QUEST = register("termite_quest");
