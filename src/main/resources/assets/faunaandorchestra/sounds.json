@@ -396,6 +396,26 @@
       "faunaandorchestra:sfx/termite_cry1"
     ]
   },
+  "crow_ambient": {
+    "subtitles": "sounds.faunaandorchestra.crow_ambient",
+    "sounds": [
+      "faunaandorchestra:sfx/crow_ambient0",
+      "faunaandorchestra:sfx/crow_ambient1"
+    ]
+  },
+  "crow_hurt": {
+    "subtitles": "sounds.faunaandorchestra.crow_hurt",
+    "sounds": [
+      "faunaandorchestra:sfx/crow_hurt0",
+      "faunaandorchestra:sfx/crow_hurt1"
+    ]
+  },
+  "crow_death": {
+    "subtitles": "sounds.faunaandorchestra.crow_death",
+    "sounds": [
+      "faunaandorchestra:sfx/crow_death0"
+    ]
+  },
   "koala_serve": {
     "subtitles": "sounds.faunaandorchestra.koala_serve",
     "sounds": [

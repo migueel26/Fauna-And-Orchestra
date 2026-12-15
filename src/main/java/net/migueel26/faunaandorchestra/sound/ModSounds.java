@@ -101,6 +101,9 @@ public class ModSounds {
     public static final Supplier<SoundEvent> KOALA_SERVE = registerSoundEvent("koala_serve");
     public static final Supplier<SoundEvent> BEAVER_TEETH = registerSoundEvent("beaver_teeth");
     public static final Supplier<SoundEvent> TERMITE_CRY = registerSoundEvent("termite_cry");
+    public static final Supplier<SoundEvent> CROW_AMBIENT = registerSoundEvent("crow_ambient");
+    public static final Supplier<SoundEvent> CROW_HURT = registerSoundEvent("crow_hurt");
+    public static final Supplier<SoundEvent> CROW_DEATH = registerSoundEvent("crow_death");
     public static final Supplier<SoundEvent> WISE_TREE_AMBIENT = registerSoundEvent("wise_tree_ambient");
     public static final Supplier<SoundEvent> WISE_TREE_DROP = registerSoundEvent("wise_tree_drop");
 

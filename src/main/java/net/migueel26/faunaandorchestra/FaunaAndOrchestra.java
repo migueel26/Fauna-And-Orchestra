@@ -154,6 +154,7 @@ public class FaunaAndOrchestra {
             EntityRenderers.register(ModEntities.LIVING_MUSIC.get(), LivingMusicRenderer::new);
             EntityRenderers.register(ModEntities.BUTTERFLY.get(), ButterflyRenderer::new);
             EntityRenderers.register(ModEntities.TERMITE.get(), TermiteRenderer::new);
+            EntityRenderers.register(ModEntities.CROW.get(), CrowRenderer::new);
 
             EntityRenderers.register(ModEntities.WANDERING_NOTE.get(), WanderingNoteRenderer::new);
             EntityRenderers.register(ModEntities.THE_GREAT_COMPOSER.get(), TheGreatComposerRenderer::new);

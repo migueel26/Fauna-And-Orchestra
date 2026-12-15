@@ -294,6 +294,7 @@
   "item.faunaandorchestra.living_music_spawn_egg": "Generar Música Viva",
   "item.faunaandorchestra.generate_orchestra": "Invocar una Orquesta",
   "item.faunaandorchestra.butterfly_spawn_egg": "Mariposa",
+  "item.faunaandorchestra.crow_spawn_egg": "Generar Cuervo",
 
   "tooltip.faunaandorchestra:violin": "§7Este instrumento parece capturar la atención de algunos... §odevotos§r§7 insectos",
   "tooltip.faunaandorchestra:flute": "§7Este instrumento parece capturar la atención de algunos... §ofrescos§r§7 amiguitos",
@@ -369,6 +370,7 @@
   "entity.faunaandorchestra.singing_sproutling": "Brotecito Cantarín",
   "entity.faunaandorchestra.living_music": "Música Viva",
   "entity.faunaandorchestra.butterfly": "Mariposa",
+  "entity.faunaandorchestra.crow": "Cuervo",
   "entity.faunaandorchestra.the_great_composer": "Tiego, el Gran Compositor",
   "entity.faunaandorchestra.the_great_composer.name": "Tiego",
   "entity.faunaandorchestra.the_great_composer.nickname": "el Gran Compositor",
