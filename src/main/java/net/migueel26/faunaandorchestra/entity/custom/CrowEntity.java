@@ -1,7 +1,9 @@
 package net.migueel26.faunaandorchestra.entity.custom;
 
 import net.migueel26.faunaandorchestra.entity.goals.CrowCircleFlockGoal;
+import net.migueel26.faunaandorchestra.entity.goals.CrowSwoopAttackGoal;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
+import net.migueel26.faunaandorchestra.util.CrowUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -11,6 +13,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.TimeUtil;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
@@ -18,8 +23,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -36,7 +45,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.UUID;
 
-public class CrowEntity extends Animal implements GeoEntity, FlyingAnimal {
+public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingAnimal {
     protected static final EntityDataAccessor<Boolean> IS_EATING = SynchedEntityData.defineId(CrowEntity.class, EntityDataSerializers.BOOLEAN);
 
     protected static final RawAnimation IDLE = RawAnimation.begin().thenPlay("idle");
@@ -57,8 +66,18 @@ public class CrowEntity extends Animal implements GeoEntity, FlyingAnimal {
     // How far followers look for their leader
     private static final double FLOCK_RADIUS = 48.0;
 
+    // ANGER
+    private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
+    // Players carrying cotton closer than this make the crow angry
+    public static final double COTTON_DETECTION_RADIUS = 12.0;
+
     protected final AnimationController<CrowEntity> controller = new AnimationController<>(this, "crow_controller", 5, this::crowState);
     protected final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
+    private int remainingPersistentAngerTime;
+    @Nullable private UUID persistentAngerTarget;
+    // Only one crow swoops at the same target at a time
+    private boolean swooping;
 
     // FLOCK (the flock has the same anchor provided by the leader)
     // Null when this crow is the leader
@@ -90,12 +109,21 @@ public class CrowEntity extends Animal implements GeoEntity, FlyingAnimal {
                 .add(Attributes.MAX_HEALTH, 12.0)
                 .add(Attributes.FLYING_SPEED, 0.4F)
                 .add(Attributes.MOVEMENT_SPEED, 0.2F)
-                .add(Attributes.ATTACK_DAMAGE, 2.0);
+                .add(Attributes.ATTACK_DAMAGE, 2.0)
+                .add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(1, new CrowSwoopAttackGoal(this));
         this.goalSelector.addGoal(3, new CrowCircleFlockGoal(this));
+
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::isAngryAt));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false,
+                entity -> this.level().getDifficulty() != Difficulty.PEACEFUL && entity instanceof Player player && isCloseHorizontally(player, COTTON_DETECTION_RADIUS)
+                        && CrowUtil.carriesCotton(player)));
+        this.targetSelector.addGoal(4, new ResetUniversalAngerTargetGoal<>(this, false));
     }
 
     protected <E extends GeoAnimatable> PlayState crowState(AnimationState<E> controller) {
@@ -137,6 +165,7 @@ public class CrowEntity extends Animal implements GeoEntity, FlyingAnimal {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        this.addPersistentAngerSaveData(tag);
         if (this.leaderUUID != null) {
             tag.putUUID("FlockLeader", this.leaderUUID);
         }
@@ -152,6 +181,7 @@ public class CrowEntity extends Animal implements GeoEntity, FlyingAnimal {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.readPersistentAngerSaveData(this.level(), tag);
         this.leaderUUID = tag.hasUUID("FlockLeader") ? tag.getUUID("FlockLeader") : null;
         if (tag.contains("AnchorX")) {
             this.anchor = new Vec3(tag.getDouble("AnchorX"), tag.getDouble("AnchorY"), tag.getDouble("AnchorZ"));
@@ -249,6 +279,11 @@ public class CrowEntity extends Animal implements GeoEntity, FlyingAnimal {
             if (this.isLeader()) {
                 tickAnchor(serverLevel);
             }
+            if (this.isAngry() && serverLevel.getDifficulty() == Difficulty.PEACEFUL) {
+                this.stopBeingAngry();
+            }
+            // false: the anger runs out even while chasing a player. Cotton keeps the anger going
+            this.updatePersistentAnger(serverLevel, false);
         }
     }
 
@@ -340,6 +375,20 @@ public class CrowEntity extends Animal implements GeoEntity, FlyingAnimal {
         return this.clockwise;
     }
 
+    public boolean isCloseHorizontally(Entity entity, double radius) {
+        double dx = entity.getX() - this.getX();
+        double dz = entity.getZ() - this.getZ();
+        return dx * dx + dz * dz <= radius * radius;
+    }
+
+    public boolean isSwooping() {
+        return this.swooping;
+    }
+
+    public void setSwooping(boolean swooping) {
+        this.swooping = swooping;
+    }
+
     @Override
     public boolean isFlying() {
         return !this.onGround();
@@ -348,6 +397,31 @@ public class CrowEntity extends Animal implements GeoEntity, FlyingAnimal {
     @Override
     public boolean canBeLeashed() {
         return false;
+    }
+
+    @Override
+    public int getRemainingPersistentAngerTime() {
+        return this.remainingPersistentAngerTime;
+    }
+
+    @Override
+    public void setRemainingPersistentAngerTime(int time) {
+        this.remainingPersistentAngerTime = time;
+    }
+
+    @Override
+    public @Nullable UUID getPersistentAngerTarget() {
+        return this.persistentAngerTarget;
+    }
+
+    @Override
+    public void setPersistentAngerTarget(@Nullable UUID target) {
+        this.persistentAngerTarget = target;
+    }
+
+    @Override
+    public void startPersistentAngerTimer() {
+        this.setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(this.random));
     }
 
     @Override
