@@ -90,7 +90,16 @@ public class ButterflyEntity extends Animal implements FlyingAnimal, GeoEntity, 
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @org.jetbrains.annotations.Nullable SpawnGroupData spawnGroupData) {
         ButterflyVariant variant = Util.getRandom(ButterflyVariant.values(), this.random);
         this.setVariant(variant);
+        // Butterflies released from a net shouldn't despawn
+        if (spawnType == MobSpawnType.SPAWN_EGG) {
+            this.setPersistenceRequired();
+        }
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return true;
     }
 
     private <E extends GeoAnimatable> PlayState butterflyState(AnimationState<E> state) {
@@ -100,6 +109,13 @@ public class ButterflyEntity extends Animal implements FlyingAnimal, GeoEntity, 
             state.getController().setAnimation(IDLE);
         }
         return PlayState.CONTINUE;
+    }
+
+    // Vanilla scales render distance with hitbox size
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double range = 64.0 * getViewScale();
+        return distance < range * range;
     }
 
     @Override

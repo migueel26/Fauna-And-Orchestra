@@ -26,6 +26,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.function.Supplier;
 
 public class ModEntities {
+    // Declared in META-INF/enumextensions.json
+    public static final MobCategory BUTTERFLIES = MobCategory.valueOf("FAUNAANDORCHESTRA_BUTTERFLIES");
+
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, FaunaAndOrchestra.MOD_ID);
 
@@ -93,7 +96,7 @@ public class ModEntities {
     public static final Supplier<EntityType<LivingMusicEntity>> LIVING_MUSIC = ENTITY_TYPES.register("living_music",
             () -> EntityType.Builder.of(LivingMusicEntity::new, MobCategory.CREATURE).sized(0.35f, 0.45f).build("living_music"));
     public static final Supplier<EntityType<ButterflyEntity>> BUTTERFLY = ENTITY_TYPES.register("butterfly",
-            () -> EntityType.Builder.of(ButterflyEntity::new, MobCategory.CREATURE).sized(0.35f, 0.35f).build("butterfly"));
+            () -> EntityType.Builder.of(ButterflyEntity::new, BUTTERFLIES).sized(0.35f, 0.35f).build("butterfly"));
     public static final Supplier<EntityType<WanderingNoteEntity>> WANDERING_NOTE = ENTITY_TYPES.register("wandering_note_entity",
             () -> EntityType.Builder.of(WanderingNoteEntity::new, MobCategory.AMBIENT).sized(1.0f, 1.0f).build("wandering_note_entity"));
     public static final Supplier<EntityType<TermiteEntity>> TERMITE = ENTITY_TYPES.register("termite",

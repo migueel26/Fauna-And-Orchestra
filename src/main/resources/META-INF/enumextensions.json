@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "FAUNAANDORCHESTRA_BUTTERFLIES",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": ["faunaandorchestra:butterflies", 13, true, false, 64]
+    }
+  ]
+}

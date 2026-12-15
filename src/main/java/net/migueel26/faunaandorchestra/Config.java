@@ -47,7 +47,7 @@ public class Config
                         "Use add_biomes to let an animal spawn in extra biomes.")
                 .push("animal_spawns");
         defineAnimalSpawn("beaver", 12, 3, 4);
-        defineAnimalSpawn("butterfly", 8, 3, 6);
+        defineAnimalSpawn("butterfly", 12, 3, 6);
         defineAnimalSpawn("crow", 6, 3, 5);
         defineAnimalSpawn("emperor_penguin", 8, 2, 3);
         defineAnimalSpawn("lemur", 8, 3, 4);
