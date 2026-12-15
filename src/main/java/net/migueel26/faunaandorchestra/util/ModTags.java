@@ -33,6 +33,8 @@ public class ModTags {
         public static final TagKey<Block> JAR_FUEL = registerTag("jar_fuel");
         public static final TagKey<Block> JAR_FIRE_FUEL = registerTag("jar_fire_fuel");
         public static final TagKey<Block> JAR_WATER_FUEL = registerTag("jar_water_fuel");
+        // TODO: placeholder for the Scarecrow, see CrowUtil.isProtectedByScarecrow
+        public static final TagKey<Block> SCARES_CROWS = registerTag("scares_crows");
 
         private static TagKey<Block> registerTag(String name) {
             return BlockTags.create(ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, name));

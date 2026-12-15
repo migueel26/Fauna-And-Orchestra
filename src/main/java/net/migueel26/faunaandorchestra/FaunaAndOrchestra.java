@@ -3,6 +3,7 @@ package net.migueel26.faunaandorchestra;
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
 import net.migueel26.faunaandorchestra.block.ModBlockEntities;
 import net.migueel26.faunaandorchestra.block.ModBlocks;
+import net.migueel26.faunaandorchestra.block.ModPoiTypes;
 import net.migueel26.faunaandorchestra.client.entity.DanBRenderer;
 import net.migueel26.faunaandorchestra.client.block.*;
 import net.migueel26.faunaandorchestra.client.entity.*;
@@ -89,6 +90,7 @@ public class FaunaAndOrchestra {
         ModParticleTypes.register(modEventBus);
         ModLootTables.register(modEventBus);
         ModBlocks.register(modEventBus);
+        ModPoiTypes.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModAdvancements.register(modEventBus);
         ModEffects.register(modEventBus);

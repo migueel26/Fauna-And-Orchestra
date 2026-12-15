@@ -1,6 +1,7 @@
 package net.migueel26.faunaandorchestra.entity.custom;
 
 import net.migueel26.faunaandorchestra.entity.goals.CrowCircleFlockGoal;
+import net.migueel26.faunaandorchestra.entity.goals.CrowEatCottonGoal;
 import net.migueel26.faunaandorchestra.entity.goals.CrowSwoopAttackGoal;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.migueel26.faunaandorchestra.util.CrowUtil;
@@ -71,6 +72,10 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
     // Players carrying cotton closer than this make the crow angry
     public static final double COTTON_DETECTION_RADIUS = 12.0;
 
+    // Crops a crow eats before going back to its flock
+    private static final int MIN_WILD_CROPS = 1;
+    private static final int MAX_WILD_CROPS = 2;
+
     protected final AnimationController<CrowEntity> controller = new AnimationController<>(this, "crow_controller", 5, this::crowState);
     protected final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -87,7 +92,17 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
     @Nullable private Vec3 anchor;
     private float driftDirection;
     private int driftDelay;
+    // While a crow of the flock is eating, the leader doesn't move the anchor
+    private int driftPause;
     private boolean clockwise;
+
+    // RAIDS
+    // Ticks until this crow can look for cotton again
+    private int eatCooldown;
+    // Crops this crow will eat before going back to the flock
+    private int cropsLeft = -1;
+    // Crop this crow is going to eat, so two crows don't pick the same one
+    @Nullable private BlockPos targetCrop;
 
     public CrowEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
@@ -116,6 +131,7 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new CrowSwoopAttackGoal(this));
+        this.goalSelector.addGoal(2, new CrowEatCottonGoal(this));
         this.goalSelector.addGoal(3, new CrowCircleFlockGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
@@ -176,6 +192,8 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         }
         tag.putFloat("DriftDirection", this.driftDirection);
         tag.putBoolean("Clockwise", this.clockwise);
+        tag.putInt("EatCooldown", this.eatCooldown);
+        tag.putInt("CropsLeft", this.cropsLeft);
     }
 
     @Override
@@ -188,6 +206,8 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         }
         this.driftDirection = tag.getFloat("DriftDirection");
         this.clockwise = tag.getBoolean("Clockwise");
+        this.eatCooldown = tag.getInt("EatCooldown");
+        this.cropsLeft = tag.contains("CropsLeft") ? tag.getInt("CropsLeft") : -1;
         this.setNoGravity(true);
     }
 
@@ -279,6 +299,7 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
             if (this.isLeader()) {
                 tickAnchor(serverLevel);
             }
+            if (this.eatCooldown > 0) this.eatCooldown--;
             if (this.isAngry() && serverLevel.getDifficulty() == Difficulty.PEACEFUL) {
                 this.stopBeingAngry();
             }
@@ -290,6 +311,10 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
     private void tickAnchor(ServerLevel level) {
         if (this.anchor == null) {
             this.anchor = this.position();
+        }
+        if (this.driftPause > 0) {
+            this.driftPause--;
+            return;
         }
         if (--this.driftDelay > 0) return;
         this.driftDelay = Mth.nextInt(this.random, MIN_DRIFT_DELAY, MAX_DRIFT_DELAY);
@@ -371,6 +396,14 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         return this.anchor;
     }
 
+    // Called by flock members while they eat, so the leader doesn't fly away
+    public void pauseFlockDrift(int ticks) {
+        CrowEntity leader = this.isLeader() ? this : this.getLeader();
+        if (leader != null) {
+            leader.driftPause = Math.max(leader.driftPause, ticks);
+        }
+    }
+
     public boolean isClockwise() {
         return this.clockwise;
     }
@@ -379,6 +412,34 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         double dx = entity.getX() - this.getX();
         double dz = entity.getZ() - this.getZ();
         return dx * dx + dz * dz <= radius * radius;
+    }
+
+    @Nullable
+    public BlockPos getTargetCrop() {
+        return this.targetCrop;
+    }
+
+    public void setTargetCrop(@Nullable BlockPos targetCrop) {
+        this.targetCrop = targetCrop;
+    }
+
+    public int getEatCooldown() {
+        return this.eatCooldown;
+    }
+
+    public void setEatCooldown(int eatCooldown) {
+        this.eatCooldown = eatCooldown;
+    }
+
+    public int getCropsLeft() {
+        if (this.cropsLeft < 0) {
+            this.cropsLeft = Mth.nextInt(this.random, MIN_WILD_CROPS, MAX_WILD_CROPS);
+        }
+        return this.cropsLeft;
+    }
+
+    public void setCropsLeft(int cropsLeft) {
+        this.cropsLeft = cropsLeft;
     }
 
     public boolean isSwooping() {
