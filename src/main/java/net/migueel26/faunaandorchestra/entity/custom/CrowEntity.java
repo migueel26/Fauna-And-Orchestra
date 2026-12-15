@@ -2,7 +2,9 @@ package net.migueel26.faunaandorchestra.entity.custom;
 
 import net.migueel26.faunaandorchestra.entity.goals.CrowCircleFlockGoal;
 import net.migueel26.faunaandorchestra.entity.goals.CrowEatCottonGoal;
+import net.migueel26.faunaandorchestra.entity.goals.CrowLeaveGoal;
 import net.migueel26.faunaandorchestra.entity.goals.CrowSwoopAttackGoal;
+import net.migueel26.faunaandorchestra.entity.spawn.CrowRaidSpawner;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.migueel26.faunaandorchestra.util.CrowUtil;
 import net.minecraft.core.BlockPos;
@@ -46,6 +48,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.UUID;
 
+/** Raider crows are the ones spawned by {@link net.migueel26.faunaandorchestra.entity.spawn.CrowRaidSpawner}:
+ * they only come to eat cotton and disappear afterwards. It's like a Crow variant.
+ */
 public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingAnimal {
     protected static final EntityDataAccessor<Boolean> IS_EATING = SynchedEntityData.defineId(CrowEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -72,7 +77,8 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
     // Players carrying cotton closer than this make the crow angry
     public static final double COTTON_DETECTION_RADIUS = 12.0;
 
-    // Crops a crow eats before going back to its flock
+    // Crops a wild crow eats before going back to its flock (raiders: see CrowRaidSpawner)
+    // for now its less than raiders
     private static final int MIN_WILD_CROPS = 1;
     private static final int MAX_WILD_CROPS = 2;
 
@@ -97,9 +103,12 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
     private boolean clockwise;
 
     // RAIDS
+    private boolean raider;
+    private boolean leaving;
+    private int raidTicks;
     // Ticks until this crow can look for cotton again
     private int eatCooldown;
-    // Crops this crow will eat before going back to the flock
+    // Crops this crow will eat before going back to the flock (or leaving, if it's a raider)
     private int cropsLeft = -1;
     // Crop this crow is going to eat, so two crows don't pick the same one
     @Nullable private BlockPos targetCrop;
@@ -130,6 +139,7 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(0, new CrowLeaveGoal(this));
         this.goalSelector.addGoal(1, new CrowSwoopAttackGoal(this));
         this.goalSelector.addGoal(2, new CrowEatCottonGoal(this));
         this.goalSelector.addGoal(3, new CrowCircleFlockGoal(this));
@@ -137,7 +147,7 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::isAngryAt));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false,
-                entity -> this.level().getDifficulty() != Difficulty.PEACEFUL && entity instanceof Player player && isCloseHorizontally(player, COTTON_DETECTION_RADIUS)
+                entity -> !this.leaving && this.level().getDifficulty() != Difficulty.PEACEFUL && entity instanceof Player player && isCloseHorizontally(player, COTTON_DETECTION_RADIUS)
                         && CrowUtil.carriesCotton(player)));
         this.targetSelector.addGoal(4, new ResetUniversalAngerTargetGoal<>(this, false));
     }
@@ -192,6 +202,9 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         }
         tag.putFloat("DriftDirection", this.driftDirection);
         tag.putBoolean("Clockwise", this.clockwise);
+        tag.putBoolean("Raider", this.raider);
+        tag.putBoolean("Leaving", this.leaving);
+        tag.putInt("RaidTicks", this.raidTicks);
         tag.putInt("EatCooldown", this.eatCooldown);
         tag.putInt("CropsLeft", this.cropsLeft);
     }
@@ -206,9 +219,18 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         }
         this.driftDirection = tag.getFloat("DriftDirection");
         this.clockwise = tag.getBoolean("Clockwise");
+        this.raider = tag.getBoolean("Raider");
+        this.leaving = tag.getBoolean("Leaving");
+        this.raidTicks = tag.getInt("RaidTicks");
         this.eatCooldown = tag.getInt("EatCooldown");
         this.cropsLeft = tag.contains("CropsLeft") ? tag.getInt("CropsLeft") : -1;
         this.setNoGravity(true);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        // Wild crows stay, raiders are just passing by
+        return this.raider;
     }
 
     // ------------------------ FLIGHT ------------------------
@@ -300,6 +322,10 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
                 tickAnchor(serverLevel);
             }
             if (this.eatCooldown > 0) this.eatCooldown--;
+            // Raiders give up after a while if they can't find anything to eat
+            if (this.raider && !this.leaving && !this.isEating()) {
+                this.raidTicks++;
+            }
             if (this.isAngry() && serverLevel.getDifficulty() == Difficulty.PEACEFUL) {
                 this.stopBeingAngry();
             }
@@ -312,6 +338,9 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         if (this.anchor == null) {
             this.anchor = this.position();
         }
+        // Raiders stay over the field
+        if (this.raider) return;
+
         if (this.driftPause > 0) {
             this.driftPause--;
             return;
@@ -348,6 +377,7 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         this.leaderUUID = leader == null ? null : leader.getUUID();
         if (leader != null) {
             this.clockwise = leader.clockwise;
+            this.raider = leader.raider;
             this.anchor = leader.anchor;
         }
     }
@@ -396,6 +426,10 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         return this.anchor;
     }
 
+    public void setFlockAnchor(Vec3 anchor) {
+        this.anchor = anchor;
+    }
+
     // Called by flock members while they eat, so the leader doesn't fly away
     public void pauseFlockDrift(int ticks) {
         CrowEntity leader = this.isLeader() ? this : this.getLeader();
@@ -414,6 +448,25 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
         return dx * dx + dz * dz <= radius * radius;
     }
 
+    public boolean isRaider() {
+        return this.raider;
+    }
+
+    public void setRaider(boolean raider) {
+        this.raider = raider;
+    }
+
+    public boolean isLeaving() {
+        return this.leaving;
+    }
+
+    public void setLeaving(boolean leaving) {
+        this.leaving = leaving;
+        if (leaving) {
+            this.setEating(false);
+        }
+    }
+
     @Nullable
     public BlockPos getTargetCrop() {
         return this.targetCrop;
@@ -421,6 +474,10 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
 
     public void setTargetCrop(@Nullable BlockPos targetCrop) {
         this.targetCrop = targetCrop;
+    }
+
+    public int getRaidTicks() {
+        return this.raidTicks;
     }
 
     public int getEatCooldown() {
@@ -433,7 +490,9 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
 
     public int getCropsLeft() {
         if (this.cropsLeft < 0) {
-            this.cropsLeft = Mth.nextInt(this.random, MIN_WILD_CROPS, MAX_WILD_CROPS);
+            this.cropsLeft = this.raider
+                    ? Mth.nextInt(this.random, CrowRaidSpawner.MIN_RAIDER_CROPS, CrowRaidSpawner.MAX_RAIDER_CROPS)
+                    : Mth.nextInt(this.random, MIN_WILD_CROPS, MAX_WILD_CROPS);
         }
         return this.cropsLeft;
     }

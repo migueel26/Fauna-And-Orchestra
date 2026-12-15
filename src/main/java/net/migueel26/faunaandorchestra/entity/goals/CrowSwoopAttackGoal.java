@@ -53,7 +53,7 @@ public class CrowSwoopAttackGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = this.crow.getTarget();
-        return target != null && target.isAlive()
+        return target != null && target.isAlive() && !this.crow.isLeaving()
                 && this.crow.level().getDifficulty() != Difficulty.PEACEFUL
                 && this.crow.canAttack(target);
     }

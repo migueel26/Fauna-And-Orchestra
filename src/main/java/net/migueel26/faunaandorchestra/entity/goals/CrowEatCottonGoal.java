@@ -1,6 +1,7 @@
 package net.migueel26.faunaandorchestra.entity.goals;
 
 import net.migueel26.faunaandorchestra.entity.custom.CrowEntity;
+import net.migueel26.faunaandorchestra.entity.spawn.CrowRaidSpawner;
 import net.migueel26.faunaandorchestra.util.CrowUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -20,7 +21,7 @@ import java.util.List;
 /**
  * Crows fly to mature cotton, hover over it (EAT_HEIGHT) and eat it little by little
  * (the crop loses one age stage every few seconds and  finally breaks).
- * Players getting close scare them away.
+ * Used by both wild crows and raiders. Players getting close scare them away.
  */
 public class CrowEatCottonGoal extends Goal {
     private static final int SEARCH_INTERVAL = 40;
@@ -61,7 +62,7 @@ public class CrowEatCottonGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (this.crow.getTarget() != null || this.crow.getEatCooldown() > 0) return false;
+        if (this.crow.isLeaving() || this.crow.getTarget() != null || this.crow.getEatCooldown() > 0) return false;
         if (this.crow.getCropsLeft() <= 0) return false;
         if (this.crow.getRandom().nextInt(reducedTickDelay(SEARCH_INTERVAL)) != 0) return false;
         if (!(this.crow.level() instanceof ServerLevel level)) return false;
@@ -72,7 +73,7 @@ public class CrowEatCottonGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return this.crop != null && this.crow.getTarget() == null;
+        return this.crop != null && !this.crow.isLeaving() && this.crow.getTarget() == null;
     }
 
     @Override
@@ -102,7 +103,7 @@ public class CrowEatCottonGoal extends Goal {
 
         if (this.ticks % SCARE_CHECK_INTERVAL == 0 && isPlayerTooClose()) {
             // Fly away and leave the crop half eaten
-            this.crow.setEatCooldown(SCARED_COOLDOWN);
+            this.crow.setEatCooldown(this.crow.isRaider() ? CrowRaidSpawner.RAIDER_SCARED_COOLDOWN : SCARED_COOLDOWN);
             this.crow.setDeltaMovement(this.crow.getDeltaMovement().add(0, 0.4, 0));
             this.crop = null;
             return;
@@ -163,9 +164,13 @@ public class CrowEatCottonGoal extends Goal {
         this.crow.setCropsLeft(cropsLeft);
         if (cropsLeft > 0) return;
 
-        // Back to the flock, and a new amount of crops next time
-        this.crow.setEatCooldown(WILD_COOLDOWN);
-        this.crow.setCropsLeft(-1);
+        if (this.crow.isRaider()) {
+            this.crow.setLeaving(true);
+        } else {
+            // Back to the flock, and a new amount of crops next time
+            this.crow.setEatCooldown(WILD_COOLDOWN);
+            this.crow.setCropsLeft(-1);
+        }
     }
 
     private boolean isPlayerTooClose() {

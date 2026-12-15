@@ -11,6 +11,7 @@ import net.migueel26.faunaandorchestra.effect.ModEffects;
 import net.migueel26.faunaandorchestra.entity.ModEntities;
 import net.migueel26.faunaandorchestra.entity.custom.*;
 import net.migueel26.faunaandorchestra.entity.spawn.CorneliusBandSpawner;
+import net.migueel26.faunaandorchestra.entity.spawn.CrowRaidSpawner;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.item.custom.RingtailsPosterItem;
 import net.minecraft.ChatFormatting;
@@ -99,6 +100,7 @@ public class ModGameEvents {
     public static void clearDialoguesOnServerStop(ServerStoppedEvent event) {
         DialogueManager.clear();
         CorneliusBandSpawner.clear();
+        CrowRaidSpawner.clear();
     }
 
     // CORNELIUS BAND
@@ -113,6 +115,14 @@ public class ModGameEvents {
     public static void tickCorneliusBandSpawner(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
             CorneliusBandSpawner.tick(serverLevel);
+        }
+    }
+
+    // CROW RAIDS
+    @SubscribeEvent
+    public static void tickCrowRaidSpawner(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            CrowRaidSpawner.tick(serverLevel);
         }
     }
 

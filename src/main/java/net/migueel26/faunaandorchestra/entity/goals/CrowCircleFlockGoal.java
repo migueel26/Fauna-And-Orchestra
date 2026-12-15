@@ -31,7 +31,7 @@ public class CrowCircleFlockGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return true;
+        return !this.crow.isLeaving();
     }
 
     @Override

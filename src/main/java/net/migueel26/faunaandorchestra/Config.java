@@ -58,11 +58,33 @@ public class Config
         BUILDER.pop();
     }
 
+    private static final ModConfigSpec.BooleanValue CROW_RAIDS_ENABLED;
+    private static final ModConfigSpec.IntValue CROW_RAID_INTERVAL;
+    private static final ModConfigSpec.DoubleValue CROW_RAID_CHANCE;
+
+    static {
+        BUILDER.comment("Crows may come to eat mature cotton crops that are not protected by a scarecrow.")
+                .push("crow_raids");
+        CROW_RAIDS_ENABLED = BUILDER
+                .comment("Should crows come to eat cotton crops?")
+                .define("enabled", true);
+        CROW_RAID_INTERVAL = BUILDER
+                .comment("Ticks between raid attempts (20 ticks = 1 second)")
+                .defineInRange("interval", 1200, 20, 1000000);
+        CROW_RAID_CHANCE = BUILDER
+                .comment("Chance of a raid for each player on every attempt (0 to 1)")
+                .defineInRange("chance", 0.15, 0.0, 1.0);
+        BUILDER.pop();
+    }
+
     static final ModConfigSpec SPEC = BUILDER.build();
     public static boolean anyaSpawn;
     public static boolean giveBook;
     public static boolean corneliusSpawnAfterSleep;
     public static boolean halloweenPumpkins;
+    public static boolean crowRaidsEnabled = true;
+    public static int crowRaidInterval = 1200;
+    public static double crowRaidChance = 0.15;
 
     @SubscribeEvent
     static void onLoad(final ModConfigEvent event) {
@@ -70,6 +92,9 @@ public class Config
         giveBook = GIVE_BOOK.get();
         corneliusSpawnAfterSleep = CORNELIUS_SPAWN.get();
         halloweenPumpkins = HALLOWEEN_PUMPKINS.get();
+        crowRaidsEnabled = CROW_RAIDS_ENABLED.get();
+        crowRaidInterval = CROW_RAID_INTERVAL.get();
+        crowRaidChance = CROW_RAID_CHANCE.get();
     }
 
     private static void defineAnimalSpawn(String name, int weight, int minCount, int maxCount) {
