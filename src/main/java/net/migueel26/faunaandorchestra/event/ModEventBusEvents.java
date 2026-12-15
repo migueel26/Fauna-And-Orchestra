@@ -125,6 +125,9 @@ public class ModEventBusEvents {
                 ButterflyEntity::checkAnimalSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ModEntities.SEA_LION.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 SeaLionEntity::checkSeaLionSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // MOTION_BLOCKING so crows can spawn over the leaves of dark forests
+        event.register(ModEntities.CROW.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
+                CrowEntity::checkCrowSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     @SubscribeEvent

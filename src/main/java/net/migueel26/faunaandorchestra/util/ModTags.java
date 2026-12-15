@@ -50,6 +50,7 @@ public class ModTags {
         public static final TagKey<Biome> SPAWNS_BUTTERFLY = registerTag("spawns_butterfly");
         public static final TagKey<Biome> SPAWNS_LEMUR = registerTag("spawns_lemur");
         public static final TagKey<Biome> SPAWNS_QUIRKY_FROG = registerTag("spawns_quirky_frog");
+        public static final TagKey<Biome> SPAWNS_CROW = registerTag("spawns_crow");
 
         private static TagKey<Biome> registerTag(String name) {
             return TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, name));

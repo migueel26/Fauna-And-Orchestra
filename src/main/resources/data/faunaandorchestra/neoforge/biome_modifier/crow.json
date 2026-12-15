@@ -1,0 +1,5 @@
+{
+  "type": "faunaandorchestra:configurable_spawns",
+  "biomes": "#faunaandorchestra:spawns_crow",
+  "entity": "faunaandorchestra:crow"
+}

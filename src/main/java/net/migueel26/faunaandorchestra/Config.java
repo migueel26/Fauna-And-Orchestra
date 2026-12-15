@@ -48,6 +48,7 @@ public class Config
                 .push("animal_spawns");
         defineAnimalSpawn("beaver", 12, 3, 4);
         defineAnimalSpawn("butterfly", 8, 3, 6);
+        defineAnimalSpawn("crow", 6, 3, 5);
         defineAnimalSpawn("emperor_penguin", 8, 2, 3);
         defineAnimalSpawn("lemur", 8, 3, 4);
         defineAnimalSpawn("macaw", 15, 4, 6);

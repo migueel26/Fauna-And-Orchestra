@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#c:is_plains",
+    "#c:is_windswept",
+    "minecraft:meadow",
+    "minecraft:birch_forest",
+    "minecraft:dark_forest",
+    "minecraft:old_growth_spruce_taiga"
+  ]
+}
