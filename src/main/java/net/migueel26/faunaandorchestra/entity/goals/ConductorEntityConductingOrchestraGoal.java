@@ -2,8 +2,6 @@ package net.migueel26.faunaandorchestra.entity.goals;
 
 import net.migueel26.faunaandorchestra.advancements.ModAdvancements;
 import net.migueel26.faunaandorchestra.entity.custom.ConductorEntity;
-import net.migueel26.faunaandorchestra.entity.custom.ListeningBlockEntity;
-import net.migueel26.faunaandorchestra.entity.custom.ListeningEntity;
 import net.migueel26.faunaandorchestra.entity.custom.MusicalEntity;
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.networking.RestartOrchestraMusicS2CPayload;
@@ -13,10 +11,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -25,8 +21,8 @@ import java.util.*;
 public class ConductorEntityConductingOrchestraGoal extends Goal {
     private final ConductorEntity conductor;
     private List<Player> playersListening;
-    private List<Mob> entitiesListening;
     private int lookCooldown;
+    private int listenersCooldown;
     private int waitForMoreMusicians;
     private int currentOrchestraSize;
     public ConductorEntityConductingOrchestraGoal(ConductorEntity conductor) {
@@ -55,44 +51,17 @@ public class ConductorEntityConductingOrchestraGoal extends Goal {
                 Player.class, this.conductor.getBoundingBox().inflate(50.0, 50.0, 50.0), EntitySelector.LIVING_ENTITY_STILL_ALIVE);
         this.currentOrchestraSize = this.conductor.getOrchestra().size();
         this.waitForMoreMusicians = conductor.isReady() ? 140 : -1;
-        this.entitiesListening = this.conductor.level().getEntitiesOfClass(
-                Mob.class, this.conductor.getBoundingBox().inflate(50.0, 50.0, 50.0), this::isNotListening);
-
-        for (Mob mob : entitiesListening) {
-            ListeningEntity entity = (ListeningEntity) mob;
-            entity.onStartListening(conductor);
-        }
-
-        for (BlockEntity blockEntity : conductor.getBlocksInListeningRange((ServerLevel) conductor.level())) {
-            ListeningBlockEntity listeningBlockEntity = (ListeningBlockEntity) blockEntity;
-            if (!listeningBlockEntity.isListening()) {
-                listeningBlockEntity.onStartListening(conductor);
-            }
-        }
+        this.listenersCooldown = 0;
 
         super.start();
 
-    }
-
-    private boolean isNotListening(Mob entity) {
-        return entity instanceof ListeningEntity listeningEntity && !listeningEntity.isListening();
     }
 
     @Override
     public void stop() {
         MusicUtil.deleteOrchestra(conductor.getUUID());
 
-        // All mobs stop listening
-        for (Mob mob : this.entitiesListening) {
-            ((ListeningEntity) mob).onStopListening();
-        }
-
-        // All blocks stop listening
-        for (BlockEntity blockEntity : conductor.getBlocksInListeningRange((ServerLevel) conductor.level())) {
-            ((ListeningBlockEntity) blockEntity).onStopListening();
-        }
-
-        this.entitiesListening = new ArrayList<>();
+        conductor.stopListeners((ServerLevel) conductor.level());
 
         // Parrot dance
         conductor.level().levelEvent(null, 1011, this.conductor.blockPosition(), 0);
@@ -113,6 +82,14 @@ public class ConductorEntityConductingOrchestraGoal extends Goal {
             lookCooldown = 20;
         } else {
             lookCooldown--;
+        }
+
+        // Anything that arrives, loads or is placed while the orchestra plays also has to listen
+        if (listenersCooldown <= 0) {
+            conductor.updateListeners((ServerLevel) conductor.level());
+            listenersCooldown = 20;
+        } else {
+            listenersCooldown--;
         }
 
         if (waitForMoreMusicians > 0) {

@@ -82,6 +82,8 @@ public abstract class ConductorEntity extends TamableAnimal {
     protected boolean isReady;
     // Server
     protected Set<MusicalEntity> orchestra = new HashSet<>();
+    private final Set<Mob> entitiesListening = new HashSet<>();
+    private final Set<BlockEntity> blocksListening = new HashSet<>();
     private float currentVolume = 1.0F;
 
     // Client
@@ -542,8 +544,53 @@ public abstract class ConductorEntity extends TamableAnimal {
         super.remove(reason);
     }
 
+    public void updateListeners(ServerLevel level) {
+        for (Mob mob : getEntitiesInListeningRange(level)) {
+            ListeningEntity listeningEntity = (ListeningEntity) mob;
+            if (!listeningEntity.isListening()) {
+                listeningEntity.onStartListening(this);
+            }
+            entitiesListening.add(mob);
+        }
+
+        for (BlockEntity blockEntity : getBlocksInListeningRange(level)) {
+            ListeningBlockEntity listeningBlock = (ListeningBlockEntity) blockEntity;
+            // Some blocks only react to the start of the music, so they can't be notified twice
+            if (blocksListening.add(blockEntity) && !listeningBlock.isListening()) {
+                listeningBlock.onStartListening(this);
+            }
+        }
+    }
+
+    public void stopListeners(ServerLevel level) {
+        entitiesListening.addAll(getEntitiesInListeningRange(level));
+        blocksListening.addAll(getBlocksInListeningRange(level));
+
+        // We make them stop listening if they are not in range of another conductor
+        for (Mob mob : entitiesListening) {
+            ListeningEntity listeningEntity = (ListeningEntity) mob;
+            if (!mob.isRemoved() && listeningEntity.isListening()
+                    && MusicUtil.lookForConductor(level, mob.getBoundingBox(), this) == null) {
+                listeningEntity.onStopListening();
+            }
+        }
+
+        for (BlockEntity blockEntity : blocksListening) {
+            if (!blockEntity.isRemoved() && MusicUtil.lookForConductor(level, new AABB(blockEntity.getBlockPos()), this) == null) {
+                ((ListeningBlockEntity) blockEntity).onStopListening();
+            }
+        }
+
+        entitiesListening.clear();
+        blocksListening.clear();
+    }
+
+    private List<Mob> getEntitiesInListeningRange(ServerLevel level) {
+        return level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(MusicUtil.LISTENING_RANGE), ListeningEntity.class::isInstance);
+    }
+
     // Only looks at chunks that are already loaded
-    public List<BlockEntity> getBlocksInListeningRange(ServerLevel level) {
+    private List<BlockEntity> getBlocksInListeningRange(ServerLevel level) {
         AABB range = this.getBoundingBox().inflate(MusicUtil.LISTENING_RANGE);
         List<BlockEntity> blocks = new ArrayList<>();
         for (int x = SectionPos.blockToSectionCoord(range.minX); x <= SectionPos.blockToSectionCoord(range.maxX); x++) {

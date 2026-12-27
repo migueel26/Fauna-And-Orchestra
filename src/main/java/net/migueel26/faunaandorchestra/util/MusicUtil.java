@@ -175,8 +175,13 @@ public class MusicUtil {
 
     @Nullable
     public static ConductorEntity lookForConductor(ServerLevelAccessor level, AABB bb) {
+        return lookForConductor(level, bb, null);
+    }
+
+    @Nullable
+    public static ConductorEntity lookForConductor(ServerLevelAccessor level, AABB bb, @Nullable ConductorEntity ignored) {
         Optional<ConductorEntity> conductor = level.getEntitiesOfClass(ConductorEntity.class, bb.inflate(LISTENING_RANGE),
-                ConductorEntity::isConductingOrchestra).stream().findAny();
+                entity -> entity != ignored && entity.isConductingOrchestra()).stream().findAny();
         return conductor.orElse(null);
     }
 
