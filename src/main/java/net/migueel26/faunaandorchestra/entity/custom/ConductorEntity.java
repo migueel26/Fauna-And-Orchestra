@@ -35,6 +35,8 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -534,14 +536,14 @@ public abstract class ConductorEntity extends TamableAnimal {
     }
 
     @Override
-    public void remove(RemovalReason reason) {
-        List<Mob> listeningEntities = level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(64),
-                entity -> entity instanceof ListeningEntity listeningEntity && listeningEntity.isListening());
-
-        for (Mob mob : listeningEntities) {
-            ((ListeningEntity) mob).onStopListening();
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        // The conducting goal never stops if the conductor dies or gets unloaded
+        if (level() instanceof ServerLevel serverLevel && !(entitiesListening.isEmpty() && blocksListening.isEmpty())) {
+            // Delayed because the level is still updating its entities and chunks
+            MinecraftServer server = serverLevel.getServer();
+            server.tell(new TickTask(server.getTickCount(), () -> stopListeners(serverLevel)));
         }
-        super.remove(reason);
     }
 
     public void updateListeners(ServerLevel level) {
