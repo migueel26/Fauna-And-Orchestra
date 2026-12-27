@@ -161,8 +161,10 @@ public class ModGameEvents {
 
     @SubscribeEvent
     public static void assignMusicality(FinalizeSpawnEvent event) {
-        if (event.getEntity() instanceof MusicalEntity musicalEntity && !musicalEntity.isBaby()) {
-            // One in every three adults is musical
+        // Wild Emperor Penguins can't be tamed, so they would waste the turn of their babies
+        if (event.getEntity() instanceof MusicalEntity musicalEntity && !musicalEntity.isBaby()
+                && !(musicalEntity instanceof EmperorPenguinEntity)) {
+            // One in every three is musical
             if (MUSICALITY_INDEX.getAndUpdate(i -> (i + 1) % 3) == 2) {
                 musicalEntity.setMusical(true);
             }
