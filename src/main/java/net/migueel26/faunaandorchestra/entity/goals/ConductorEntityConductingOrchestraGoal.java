@@ -76,6 +76,7 @@ public class ConductorEntityConductingOrchestraGoal extends Goal {
     @Override
     public void tick() {
         conductor.getNavigation().stop();
+        conductor.removeMissingMusicians();
 
         if (lookCooldown <= 0) {
             conductor.getLookControl().setLookAt(getCentroid());

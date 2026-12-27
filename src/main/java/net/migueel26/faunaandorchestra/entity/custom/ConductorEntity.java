@@ -706,6 +706,15 @@ public abstract class ConductorEntity extends TamableAnimal {
         }
     }
 
+    // The goal of a musician never stops if it dies or gets unloaded, so it can't leave the orchestra on its own
+    public void removeMissingMusicians() {
+        for (MusicalEntity musician : List.copyOf(orchestra)) {
+            if (!musician.isAlive()) {
+                removeMusician(musician);
+            }
+        }
+    }
+
     public void setConducting(boolean setConducting) {
         this.entityData.set(IS_CONDUCTING, setConducting);
         this.isConducting = setConducting;
