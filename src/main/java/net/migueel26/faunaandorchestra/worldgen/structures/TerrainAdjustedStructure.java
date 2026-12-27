@@ -5,7 +5,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
@@ -65,41 +64,26 @@ class TerrainAdjustedStructure extends Structure {
         return ModStructures.TERRAIN_ADJUSTED_STRUCTURE.get();
     }
 
-    private static boolean extraSpawningChecks(Structure.GenerationContext context) {
-        BlockPos center = context.chunkPos().getMiddleBlockPosition(0);
-        int waterSurfaceY = context.chunkGenerator().getFirstOccupiedHeight(
-                center.getX(), center.getZ(), Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState()
-        );
-
-        int groundY = context.chunkGenerator().getFirstOccupiedHeight(
-                center.getX(), center.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState()
-        );
-
-        boolean isUnderwater = (waterSurfaceY - groundY) > 0; // means there's water
-
-        return !isUnderwater;
-    }
-
     @Override
     public Optional<GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
-        if (!extraSpawningChecks(context)) {
-            return Optional.empty();
-        }
-
-        ChunkPos chunkPos = context.chunkPos();
         BlockPos center = context.chunkPos().getMiddleBlockPosition(0);
-        // Determine surface Y at that XZ
-        int surfaceY = context.chunkGenerator().getFirstOccupiedHeight(
-                center.getX(), center.getZ(),
-                Heightmap.Types.WORLD_SURFACE_WG,
-                context.heightAccessor(),
-                context.randomState()
+        // Each height samples a whole noise column, so we only calculate them once
+        int surfaceY = getHeight(context, center, Heightmap.Types.WORLD_SURFACE_WG);
+        int groundY = getHeight(context, center, Heightmap.Types.OCEAN_FLOOR_WG);
+
+        // If the surface is above the ground there's water
+        if (surfaceY > groundY) {
+            return Optional.empty();
+        } else {
+            // Modify origin to be on surface
+            return generatePieces(context, center.atY(surfaceY + 2));
+        }
+    }
+
+    private static int getHeight(Structure.GenerationContext context, BlockPos pos, Heightmap.Types heightmap) {
+        return context.chunkGenerator().getFirstOccupiedHeight(
+                pos.getX(), pos.getZ(), heightmap, context.heightAccessor(), context.randomState()
         );
-
-        // Modify origin to be on surface
-        BlockPos spawnPos = new BlockPos(center.getX(), surfaceY + 2, center.getZ());
-
-        return generatePieces(context, spawnPos);
     }
 
     public Optional<GenerationStub> generatePieces(GenerationContext context, BlockPos spawnPos) {
