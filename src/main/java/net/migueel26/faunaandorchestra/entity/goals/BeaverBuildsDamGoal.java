@@ -51,6 +51,8 @@ public class BeaverBuildsDamGoal extends Goal {
                 waterPos = pair.getB();
                 return true;
             }
+            // Looking for water is expensive, so we wait before trying again
+            cooldown = DEFAULT_COOLDOWN;
         }
         return false;
 
