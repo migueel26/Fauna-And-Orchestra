@@ -1,10 +1,9 @@
 package net.migueel26.faunaandorchestra.mixins.client;
 
-import net.migueel26.faunaandorchestra.entity.ModEntities;
 import net.migueel26.faunaandorchestra.mixins.client.accessors.StructurePieceAccessor;
+import net.migueel26.faunaandorchestra.util.StructureUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -19,13 +18,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.HashSet;
-import java.util.Set;
-
 @Mixin(DesertPyramidStructure.class)
 public abstract class MixinDesertPyramidStructure {
-    private static final Set<Long> SPAWNED_PYRAMIDS = new HashSet<>();
-
     @Inject(
             method = "afterPlace",
             at = @At("TAIL")
@@ -40,13 +34,6 @@ public abstract class MixinDesertPyramidStructure {
             PiecesContainer pieces,
             CallbackInfo ci
     ) {
-        long pyramidId = pieces.calculateBoundingBox().getCenter().asLong();
-
-        if (!SPAWNED_PYRAMIDS.add(pyramidId)) {
-            // Already spawned
-            return;
-        }
-
         for (StructurePiece piece : pieces.pieces()) {
             if (piece instanceof DesertPyramidPiece pyramidPiece) {
 
@@ -54,15 +41,11 @@ public abstract class MixinDesertPyramidStructure {
                 int wx = access.invokeGetWorldX(10, 10);
                 int wy = access.invokeGetWorldY(1);
                 int wz = access.invokeGetWorldZ(10, 10);
-                BlockPos pos = new BlockPos.MutableBlockPos(wx, wy, wz);
+                BlockPos pos = new BlockPos(wx, wy, wz);
 
                 //level.setBlock(pos, ModBlocks.DAM_BLOCK.get().defaultBlockState(), 3);
 
-                if (!level.isClientSide()) {
-                    level.getServer().execute(() -> {
-                        ModEntities.WANDERING_KOALA.get().spawn(level.getLevel(), pos, MobSpawnType.STRUCTURE);
-                    });
-                }
+                StructureUtil.spawnWanderingKoala(level, boundingBox, pos);
 
                 return;
             }
