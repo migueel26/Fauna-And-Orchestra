@@ -35,6 +35,8 @@ public class ModTags {
         public static final TagKey<Block> JAR_WATER_FUEL = registerTag("jar_water_fuel");
         // TODO: placeholder for the Scarecrow, see CrowUtil.isProtectedByScarecrow
         public static final TagKey<Block> SCARES_CROWS = registerTag("scares_crows");
+        // Includes moss so they can spawn in lush caves
+        public static final TagKey<Block> MANTIS_SPAWNABLE_ON = registerTag("mantis_spawnable_on");
 
         private static TagKey<Block> registerTag(String name) {
             return BlockTags.create(ResourceLocation.fromNamespaceAndPath(FaunaAndOrchestra.MOD_ID, name));

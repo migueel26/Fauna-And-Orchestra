@@ -12,6 +12,7 @@ import net.migueel26.faunaandorchestra.entity.goals.MusicalEntityPlayingInstrume
 import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
 import net.migueel26.faunaandorchestra.util.AdvancementUtil;
+import net.migueel26.faunaandorchestra.util.ModTags;
 import net.minecraft.Util;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -28,7 +29,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.TimeUtil;
@@ -432,7 +432,7 @@ public class MantisEntity extends MusicalEntity implements NeutralMob, VariantEn
     public static boolean checkMantisSpawnRules(
             EntityType<? extends Animal> animal, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random
     ) {
-        return level.getBlockState(pos.below()).is(BlockTags.FROGS_SPAWNABLE_ON);
+        return level.getBlockState(pos.below()).is(ModTags.Blocks.MANTIS_SPAWNABLE_ON);
     }
 
     @Override
