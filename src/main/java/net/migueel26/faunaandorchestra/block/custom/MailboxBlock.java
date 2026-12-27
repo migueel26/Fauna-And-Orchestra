@@ -7,6 +7,7 @@ import net.migueel26.faunaandorchestra.block.entity.MailboxBlockEntity;
 import net.migueel26.faunaandorchestra.entity.custom.jazzy_dammys.DanB;
 import net.migueel26.faunaandorchestra.util.AdvancementUtil;
 import net.migueel26.faunaandorchestra.util.BlocksUtil;
+import net.migueel26.faunaandorchestra.util.MailboxSavedData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,6 +16,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
@@ -177,6 +179,9 @@ public class MailboxBlock extends HorizontalDirectionalBlock implements EntityBl
         if (!newState.is(state.getBlock())) {
             if (level.getBlockEntity(pos) instanceof MailboxBlockEntity mailbox) {
                 BlocksUtil.dropContents(level, pos, mailbox.inventory);
+            }
+            if (level instanceof ServerLevel serverLevel) {
+                MailboxSavedData.from(serverLevel).remove(pos);
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);

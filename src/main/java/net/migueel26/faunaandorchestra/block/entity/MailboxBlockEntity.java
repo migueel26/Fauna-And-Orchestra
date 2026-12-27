@@ -11,6 +11,7 @@ import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.particles.ModParticleTypes;
 import net.migueel26.faunaandorchestra.screen.custom.MailboxMenu;
 import net.migueel26.faunaandorchestra.sound.ModSounds;
+import net.migueel26.faunaandorchestra.util.MailboxSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -39,7 +40,6 @@ import software.bernie.geckolib.animation.*;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
-import java.util.Optional;
 
 public class MailboxBlockEntity extends OwnableBlockEntity implements GeoBlockEntity, MenuProvider {
     protected final RawAnimation IDLE = RawAnimation.begin().thenPlay("idle");
@@ -150,6 +150,14 @@ public class MailboxBlockEntity extends OwnableBlockEntity implements GeoBlockEn
         super(ModBlockEntities.MAILBOX_BE.get(), pos, blockState);
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel serverLevel && !isRemoved() && getBlockState().getValue(MailboxBlock.HALF) == DoubleBlockHalf.LOWER) {
+            MailboxSavedData.from(serverLevel).add(getBlockPos());
+        }
+    }
+
     public void clearContents() {
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
             inventory.setStackInSlot(slot, ItemStack.EMPTY);
@@ -171,31 +179,23 @@ public class MailboxBlockEntity extends OwnableBlockEntity implements GeoBlockEn
                 if (!stack.is(ModItems.BUSINESS_CARD)) {
                     BlockPos address = stack.get(ModDataComponents.POSITION);
 
-                    Optional<BlockPos> optionalMailBoxPos = BlockPos.findClosestMatch(address,6, 6, pos -> level.getBlockState(pos).is(ModBlocks.MAILBOX));
+                    MailboxBlockEntity blockEntity = findMailbox(address);
 
-                    if (optionalMailBoxPos.isPresent()) {
-                        BlockPos pos = optionalMailBoxPos.get();
-                        BlockState mailBoxState = level.getBlockState(pos);
+                    if (blockEntity != null) {
+                        boolean emptySlot = false;
 
-                        // We get the lower part of the mailbox (it has the inventory)
-                        BlockPos bePos = mailBoxState.getValue(MailboxBlock.HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
-
-                        if (level.getBlockEntity(bePos) instanceof MailboxBlockEntity blockEntity) {
-                            boolean emptySlot = false;
-
-                            for (int j = 0; j < blockEntity.inventory.getSlots() && !emptySlot; j++) {
-                                if (blockEntity.inventory.getStackInSlot(j).isEmpty()) {
-                                    blockEntity.inventory.setStackInSlot(j, stack);
-                                    this.inventory.setStackInSlot(i, ItemStack.EMPTY);
-                                    emptySlot = true;
-                                }
+                        for (int j = 0; j < blockEntity.inventory.getSlots() && !emptySlot; j++) {
+                            if (blockEntity.inventory.getStackInSlot(j).isEmpty()) {
+                                blockEntity.inventory.setStackInSlot(j, stack);
+                                this.inventory.setStackInSlot(i, ItemStack.EMPTY);
+                                emptySlot = true;
                             }
+                        }
 
-                            if (!emptySlot) {
-                                allDelivered = false;
-                            } else {
-                                level.playSound(null, pos, ModSounds.WOW.get(), SoundSource.BLOCKS);
-                            }
+                        if (!emptySlot) {
+                            allDelivered = false;
+                        } else {
+                            level.playSound(null, blockEntity.getBlockPos(), ModSounds.WOW.get(), SoundSource.BLOCKS);
                         }
                     } else {
                         allDelivered = false;
@@ -215,6 +215,22 @@ public class MailboxBlockEntity extends OwnableBlockEntity implements GeoBlockEn
                 level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
             }
         }
+    }
+
+    // Only loads the chunk of a registered mailbox
+    @Nullable
+    private MailboxBlockEntity findMailbox(BlockPos address) {
+        MailboxSavedData mailboxes = MailboxSavedData.from((ServerLevel) level);
+        BlockPos pos = mailboxes.findClosest(address);
+        while (pos != null) {
+            if (level.getBlockEntity(pos) instanceof MailboxBlockEntity mailbox) {
+                return mailbox;
+            }
+            // The mailbox no longer exists
+            mailboxes.remove(pos);
+            pos = mailboxes.findClosest(address);
+        }
+        return null;
     }
 
     private boolean tryToDeliverBusinessCard(int i, boolean allDelivered) {
