@@ -352,7 +352,7 @@ public class MantisEntity extends MusicalEntity implements NeutralMob, VariantEn
     public boolean isAngryAt(LivingEntity target) {
         if (!this.canAttack(target) || this.isBaby()) {
             return false;
-        } else if (this.level().getPathfindingCostFromLightLevels(this.blockPosition()) < 0.5F && !isTame()) {
+        } else if (this.level().getPathfindingCostFromLightLevels(this.blockPosition()) < 0.0F && !isTame()) {
             return true;
         } else {
             return NeutralMob.super.isAngryAt(target);
