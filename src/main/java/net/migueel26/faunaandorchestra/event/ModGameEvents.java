@@ -75,10 +75,11 @@ import vazkii.patchouli.api.PatchouliAPI;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @EventBusSubscriber(modid = FaunaAndOrchestra.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public class ModGameEvents {
-    private static int musicalityIndex;
+    private static final AtomicInteger MUSICALITY_INDEX = new AtomicInteger();
     public static final float BUG_CHANCE = 0.1f;
 
     // DIALOGUES
@@ -161,9 +162,8 @@ public class ModGameEvents {
     @SubscribeEvent
     public static void assignMusicality(FinalizeSpawnEvent event) {
         if (event.getEntity() instanceof MusicalEntity musicalEntity && !musicalEntity.isBaby()) {
-            musicalityIndex++;
-            if (musicalityIndex == 3) {
-                musicalityIndex = 0;
+            // One in every three adults is musical
+            if (MUSICALITY_INDEX.getAndUpdate(i -> (i + 1) % 3) == 2) {
                 musicalEntity.setMusical(true);
             }
         }
