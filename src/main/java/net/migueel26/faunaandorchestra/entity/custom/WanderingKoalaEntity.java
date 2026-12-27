@@ -7,6 +7,7 @@ import net.migueel26.faunaandorchestra.entity.goals.LookAtTradingPlayerGoal;
 import net.migueel26.faunaandorchestra.entity.goals.TradeWithPlayerGoal;
 import net.migueel26.faunaandorchestra.entity.trades.KoalaTrades;
 import net.migueel26.faunaandorchestra.item.ModItems;
+import net.migueel26.faunaandorchestra.item.custom.InstrumentItem;
 import net.migueel26.faunaandorchestra.particles.ModParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -51,7 +52,10 @@ public class WanderingKoalaEntity extends AbstractKoalaMerchant {
     protected boolean isSleeping;
     protected boolean isSitting;
     // SERVER ANIMATION CONTROL
+    private static final int WAKE_UP_DURATION = 200;
+    private static final int SLEEP_COOLDOWN = 1200; // 1 minuto sin poder volver a dormirse
     private int wakeUpTick = -1;
+    private int sleepCooldown = 0;
     protected int tick = 0;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -150,10 +154,13 @@ public class WanderingKoalaEntity extends AbstractKoalaMerchant {
         } else if (wakeUpTick == 0) {
             setSleeping(false);
             wakeUpTick = -1;
+            sleepCooldown = SLEEP_COOLDOWN;
         }
 
         if (!level().isClientSide()) {
-            if (this.isSitting() && !this.isKoalaSleeping() && this.getRandom().nextInt(5000) == 1) {
+            if (sleepCooldown > 0) {
+                sleepCooldown--;
+            } else if (this.isSitting() && !this.isKoalaSleeping() && this.getRandom().nextInt(5000) == 1) {
                 setSleeping(true);
             }
         }
@@ -245,6 +252,11 @@ public class WanderingKoalaEntity extends AbstractKoalaMerchant {
 
             return InteractionResult.sidedSuccess(this.level().isClientSide());
         } else if (this.isKoalaSleeping()){
+            // Ignore so the InstrumentItem can wake it up
+            if (player.getItemInHand(hand).getItem() instanceof InstrumentItem) {
+                return InteractionResult.PASS;
+            }
+
             if (this.level().isClientSide()) {
                 player.displayClientMessage(Component.translatable("text.faunaandorchestra.sleeping_wandering_koala"), true);
             }
@@ -267,6 +279,8 @@ public class WanderingKoalaEntity extends AbstractKoalaMerchant {
     public void readAdditionalSaveData(CompoundTag compound) {
         this.entityData.set(SITTING, compound.getBoolean("IsSitting"));
         this.entityData.set(SLEEPING, compound.getBoolean("IsSleeping"));
+        this.wakeUpTick = compound.contains("WakeUpTick") ? compound.getInt("WakeUpTick") : -1;
+        this.sleepCooldown = compound.getInt("SleepCooldown");
 
         super.readAdditionalSaveData(compound);
     }
@@ -274,6 +288,8 @@ public class WanderingKoalaEntity extends AbstractKoalaMerchant {
     public void addAdditionalSaveData(CompoundTag compound) {
         compound.putBoolean("IsSitting", this.isSitting());
         compound.putBoolean("IsSleeping", this.isKoalaSleeping());
+        compound.putInt("WakeUpTick", this.wakeUpTick);
+        compound.putInt("SleepCooldown", this.sleepCooldown);
 
         super.addAdditionalSaveData(compound);
     }
@@ -289,8 +305,10 @@ public class WanderingKoalaEntity extends AbstractKoalaMerchant {
     }
 
     public void wakeUp() {
-        triggerAnim("koala_controller","wake_up");
-        wakeUpTick = 200;
+        if (wakeUpTick < 0) {
+            triggerAnim("koala_controller","wake_up");
+            wakeUpTick = WAKE_UP_DURATION;
+        }
     }
 
     public void sitDown() {

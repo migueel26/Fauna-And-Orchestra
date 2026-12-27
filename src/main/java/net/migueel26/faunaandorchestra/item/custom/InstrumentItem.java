@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 import java.util.List;
@@ -32,7 +33,13 @@ public class InstrumentItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
-        if (this.calculateHitResult(player).getType() != HitResult.Type.ENTITY) {
+        HitResult hitResult = this.calculateHitResult(player);
+
+        // For better gameplay clarity
+        boolean lookingAtSleepingKoala = hitResult instanceof EntityHitResult entityHit
+                && entityHit.getEntity() instanceof WanderingKoalaEntity koala && koala.isKoalaSleeping();
+
+        if (hitResult.getType() != HitResult.Type.ENTITY || lookingAtSleepingKoala) {
             level.playSound(
                     null,
                     player.getX(), player.getY(), player.getZ(),
