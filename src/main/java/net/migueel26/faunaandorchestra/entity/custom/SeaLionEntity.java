@@ -27,8 +27,10 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.Nullable;
+import org.w3c.dom.Attr;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.*;
@@ -119,6 +121,7 @@ public class SeaLionEntity extends MusicalEntity {
                 .add(Attributes.MAX_HEALTH, 15d)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.WATER_MOVEMENT_EFFICIENCY,1.0D)
+                .add(NeoForgeMod.SWIM_SPEED, 1.45d)
                 .add(Attributes.FOLLOW_RANGE, 24D);
     }
 
