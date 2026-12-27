@@ -22,6 +22,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -57,7 +58,9 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -537,6 +540,25 @@ public abstract class ConductorEntity extends TamableAnimal {
             ((ListeningEntity) mob).onStopListening();
         }
         super.remove(reason);
+    }
+
+    // Only looks at chunks that are already loaded
+    public List<BlockEntity> getBlocksInListeningRange(ServerLevel level) {
+        AABB range = this.getBoundingBox().inflate(MusicUtil.LISTENING_RANGE);
+        List<BlockEntity> blocks = new ArrayList<>();
+        for (int x = SectionPos.blockToSectionCoord(range.minX); x <= SectionPos.blockToSectionCoord(range.maxX); x++) {
+            for (int z = SectionPos.blockToSectionCoord(range.minZ); z <= SectionPos.blockToSectionCoord(range.maxZ); z++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk != null) {
+                    for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+                        if (blockEntity instanceof ListeningBlockEntity && range.intersects(new AABB(blockEntity.getBlockPos()))) {
+                            blocks.add(blockEntity);
+                        }
+                    }
+                }
+            }
+        }
+        return blocks;
     }
 
     @Override

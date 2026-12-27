@@ -16,6 +16,8 @@ import net.minecraft.world.phys.AABB;
 import java.util.*;
 
 public class MusicUtil {
+    // How far (in blocks) an orchestra can be listened to
+    public static final double LISTENING_RANGE = 50.0;
     public static final Map<Item, ResourceLocation> BACH_AIR = Map.of(
             ModItems.VIOLIN.get(), ModSounds.BACH_AIR_VIOLIN.get().getLocation(),
             ModItems.FLUTE.get(), ModSounds.BACH_AIR_FLUTE.get().getLocation(),

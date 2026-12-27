@@ -9,7 +9,7 @@ import net.migueel26.faunaandorchestra.item.ModItems;
 import net.migueel26.faunaandorchestra.networking.RestartOrchestraMusicS2CPayload;
 import net.migueel26.faunaandorchestra.networking.StopOrchestraMusicS2CPayload;
 import net.migueel26.faunaandorchestra.util.MusicUtil;
-import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
@@ -63,12 +63,12 @@ public class ConductorEntityConductingOrchestraGoal extends Goal {
             entity.onStartListening(conductor);
         }
 
-        BlockPos.betweenClosedStream(conductor.getBoundingBox().inflate(50.0, 50.0, 50.0)).forEach(pos -> {
-            BlockEntity blockEntity = conductor.level().getBlockEntity(pos);
-            if (blockEntity instanceof ListeningBlockEntity listeningBlockEntity && !listeningBlockEntity.isListening()) {
+        for (BlockEntity blockEntity : conductor.getBlocksInListeningRange((ServerLevel) conductor.level())) {
+            ListeningBlockEntity listeningBlockEntity = (ListeningBlockEntity) blockEntity;
+            if (!listeningBlockEntity.isListening()) {
                 listeningBlockEntity.onStartListening(conductor);
             }
-        });
+        }
 
         super.start();
 
@@ -88,12 +88,9 @@ public class ConductorEntityConductingOrchestraGoal extends Goal {
         }
 
         // All blocks stop listening
-        BlockPos.betweenClosedStream(conductor.getBoundingBox().inflate(50.0, 50.0, 50.0)).forEach(pos -> {
-            BlockEntity blockEntity = conductor.level().getBlockEntity(pos);
-            if (blockEntity instanceof ListeningBlockEntity listeningBlockEntity) {
-                listeningBlockEntity.onStopListening();
-            }
-        });
+        for (BlockEntity blockEntity : conductor.getBlocksInListeningRange((ServerLevel) conductor.level())) {
+            ((ListeningBlockEntity) blockEntity).onStopListening();
+        }
 
         this.entitiesListening = new ArrayList<>();
 
