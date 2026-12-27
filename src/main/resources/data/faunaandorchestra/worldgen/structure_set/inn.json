@@ -9,7 +9,7 @@
     "type": "minecraft:random_spread",
     "spacing": 50,
     "separation": 20,
-    "salt": 420691325,
+    "salt": 719264083,
     "exclude_biomes": [],
     "avoid_structure_type": "minecraft:village"
   }
