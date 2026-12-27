@@ -63,8 +63,8 @@ public class CrowEntity extends Animal implements NeutralMob, GeoEntity, FlyingA
 
     // Crows' movement consists on flying in circles around an anchor which drifts
     // Anchor height over the ground
-    public static final int MIN_FLIGHT_HEIGHT = 8;
-    public static final int MAX_FLIGHT_HEIGHT = 12;
+    public static final int MIN_FLIGHT_HEIGHT = 9;
+    public static final int MAX_FLIGHT_HEIGHT = 13;
     // Anchor drift, how often and how far it moves
     private static final int MIN_DRIFT_DELAY = 600;
     private static final int MAX_DRIFT_DELAY = 1200;
