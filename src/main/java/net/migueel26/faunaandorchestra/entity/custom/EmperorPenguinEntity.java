@@ -52,6 +52,7 @@ import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoAnimatable;
@@ -234,6 +235,8 @@ public class EmperorPenguinEntity extends MusicalEntity implements NeutralMob {
                 PenguinEntity penguin = ModEntities.PENGUIN.get().create(level.getLevel());
                 penguin.moveTo(this.position());
 
+                // Through the event, so they can also be musical (only the young ones can be tamed)
+                EventHooks.finalizeMobSpawn(penguin, level, difficulty, spawnType, null);
                 level.addFreshEntity(penguin);
             }
         }
