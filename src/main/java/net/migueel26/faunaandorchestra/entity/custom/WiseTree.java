@@ -100,7 +100,10 @@ public class WiseTree extends TamableAnimal implements GeoEntity, TalkableEntity
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-        if (spawnType.equals(MobSpawnType.SPAWN_EGG)) this.setOwnerUUID(level.getNearestPlayer(this, 10.D).getUUID());
+        // There may be no player nearby (e.g. a dispenser using the spawn egg)
+        if (spawnType.equals(MobSpawnType.SPAWN_EGG) && level.getNearestPlayer(this, 10.D) instanceof Player player) {
+            this.setOwnerUUID(player.getUUID());
+        }
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
     }
 
