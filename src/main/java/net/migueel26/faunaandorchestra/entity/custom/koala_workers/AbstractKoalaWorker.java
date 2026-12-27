@@ -5,6 +5,7 @@ import net.migueel26.faunaandorchestra.entity.ModEntities;
 import net.migueel26.faunaandorchestra.entity.custom.ConductorEntity;
 import net.migueel26.faunaandorchestra.entity.custom.ListeningEntity;
 import net.migueel26.faunaandorchestra.entity.custom.TalkableEntity;
+import net.migueel26.faunaandorchestra.util.MusicUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -31,8 +32,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import oshi.util.tuples.Pair;
 import software.bernie.geckolib.animatable.GeoEntity;
-
-import java.util.Optional;
 
 public abstract class AbstractKoalaWorker extends AgeableMob implements TalkableEntity, ListeningEntity, GeoEntity {
     // WORKING
@@ -124,10 +123,9 @@ public abstract class AbstractKoalaWorker extends AgeableMob implements Talkable
     }
 
     public void lookForConductor(ServerLevelAccessor level) {
-        Optional<ConductorEntity> conductor = level.getEntitiesOfClass(ConductorEntity.class,
-                this.getBoundingBox().inflate(50.0, 50.0, 50.0), ConductorEntity::isConducting).stream().findAny();
-        if (conductor.isPresent()) {
-            this.onStartListening(conductor.get());
+        ConductorEntity conductor = MusicUtil.lookForConductor(level, this.getBoundingBox());
+        if (conductor != null) {
+            this.onStartListening(conductor);
         }
     }
 

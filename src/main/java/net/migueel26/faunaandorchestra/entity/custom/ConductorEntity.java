@@ -609,6 +609,11 @@ public abstract class ConductorEntity extends TamableAnimal {
         return isConducting;
     }
 
+    // The frog choir also sets isConducting, but it has no orchestra to listen to
+    public boolean isConductingOrchestra() {
+        return isConducting() && !isOrchestraEmpty() && isHoldingBaton() && isAlive();
+    }
+
     public boolean isReady() {
         return isReady;
     }

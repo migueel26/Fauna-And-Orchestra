@@ -12,6 +12,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
@@ -172,9 +173,10 @@ public class MusicUtil {
         }
     }
 
+    @Nullable
     public static ConductorEntity lookForConductor(ServerLevelAccessor level, AABB bb) {
-        Optional<ConductorEntity> conductor = level.getEntitiesOfClass(ConductorEntity.class,
-                bb.inflate(50.0, 50.0, 50.0), ConductorEntity::isConducting).stream().findAny();
+        Optional<ConductorEntity> conductor = level.getEntitiesOfClass(ConductorEntity.class, bb.inflate(LISTENING_RANGE),
+                ConductorEntity::isConductingOrchestra).stream().findAny();
         return conductor.orElse(null);
     }
 
